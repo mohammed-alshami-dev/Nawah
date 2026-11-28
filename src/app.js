@@ -75,7 +75,7 @@ app.get('/theme.css', async (req, res) => {
 });
 
 // routes
-for (const name of ['auth', 'admin', 'projects', 'notifications', 'attachments', 'dashboard', 'flow', 'sections']) app.use(require('./routes/' + name));
+for (const name of ['auth', 'signup', 'team', 'admin', 'projects', 'notifications', 'attachments', 'dashboard', 'flow', 'sections']) app.use(require('./routes/' + name));
 
 // unknown paths and unexpected errors: generic pages, details only in the server log
 app.use((req, res) => res.status(404).send('Not found'));

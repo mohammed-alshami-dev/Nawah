@@ -1,46 +1,48 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const crypto = require('crypto');
 const { cookies, setCookie, needLogin, needCsrf } = require('../auth');
 const { db } = require('../db');
-const { text, userName } = require('../i18n');
-const { users } = require('../repo');
-const { esc, page, csrfField } = require('../views');
+const { text } = require('../i18n');
+const { alertBox, field, passwordField, sameSite, startSession } = require('../accounts');
+const { page, csrfField } = require('../views');
 
 const router = express.Router();
 
 // ---------- auth ----------
 const fails = new Map();
+const DUMMY_HASH = bcrypt.hashSync('no-such-account', 10);
 router.get('/login', async (req, res) => {
   if (req.user) return res.redirect('/');
-  const selectedUser = /^\d+$/.test(String(req.query.u || '')) ? Number(req.query.u) : 0;
-  const opts = (await users()).map((u) => `<option value="${u.id}"${u.id === selectedUser ? ' selected' : ''}>${esc(userName(req, u))}</option>`).join('');
-  const lockMessage = req.query.b ? `<p class="form-alert" role="alert">${text(req, 'محاولات كثيرة، حاول بعد قليل')}</p>` : '';
-  const nameError = req.query.e === 'user' ? text(req, 'يرجى اختيار اسمك.') : '';
-  const passError = ['password', 'invalid'].includes(String(req.query.e || '')) ? text(req, req.query.e === 'password' ? 'أدخل كلمة المرور.' : 'الاسم أو كلمة السر غير صحيحة') : '';
-  res.send(page(req, 'دخول', `<form class="card narrow auth-form" method="post" action="/login" data-loading-label="${text(req, 'جارٍ تسجيل الدخول...')}"><div class="login-brand"><img src="/static/tendro-hub.svg" alt=""><strong>TENDRO HUB</strong></div><h1>${text(req, 'أهلًا بكم 👋')}</h1><p class="mut">${text(req, 'اختر اسمك وأدخل كلمة السر الخاصة بك.')}</p>${lockMessage}
-  <label class="${nameError ? 'has-error' : ''}">${text(req, 'الاسم')}<select name="user" required aria-invalid="${Boolean(nameError)}" aria-describedby="user-error"><option value="">${text(req, 'يرجى اختيار اسمك.')}</option>${opts}</select><span class="field-error" id="user-error" role="alert">${nameError}</span></label>
-  <label class="${passError ? 'has-error' : ''}">${text(req, 'كلمة السر')}<span class="password-control"><input id="login-password" type="password" name="password" required autocomplete="current-password" aria-invalid="${Boolean(passError)}" aria-describedby="password-error"><button class="password-toggle" type="button" data-password-toggle="login-password" data-show-label="${text(req, 'أظهر كلمة المرور')}" data-hide-label="${text(req, 'أخفِ كلمة المرور')}" aria-label="${text(req, 'أظهر كلمة المرور')}">${text(req, 'أظهر كلمة المرور')}</button></span><span class="field-error" id="password-error" role="alert">${passError}</span></label><button class="btn auth-submit" type="submit">${text(req, 'دخول')}</button></form>`));
+  const ERRORS = { user: 'أدخل بريدك أو اسم المستخدم.', password: 'أدخل كلمة المرور.', invalid: 'البيانات غير صحيحة. تحقق من البريد وكلمة السر.', expired: 'انتهت صلاحية كلمة المرور المؤقتة. اطلب من قائد فريقك إعادة إرسال الدعوة.' };
+  const error = req.query.b ? 'محاولات كثيرة، حاول بعد قليل' : ERRORS[req.query.e];
+  res.send(page(req, 'دخول', `<form class="card narrow auth-form" method="post" action="/login" data-loading-label="${text(req, 'جارٍ تسجيل الدخول...')}"><div class="login-brand"><img src="/static/tendro-hub.svg" alt=""><strong>TENDRO HUB</strong></div><h1>${text(req, 'أهلًا بكم 👋')}</h1><p class="mut">${text(req, 'أدخل بريدك الإلكتروني وكلمة السر.')}</p>${alertBox(req, error)}
+  ${field(req, 'البريد الإلكتروني أو اسم المستخدم', 'name="identifier" maxlength="254" required autocomplete="username" autocapitalize="none" spellcheck="false"')}
+  ${passwordField(req, 'login-password', 'password', 'كلمة السر', { autocomplete: 'current-password', minlength: false })}
+  <button class="btn auth-submit" type="submit">${text(req, 'دخول')}</button>
+  <p class="auth-switch">${text(req, 'ليس لديك حساب؟')} <a href="/register">${text(req, 'إنشاء حساب')}</a></p></form>`));
 });
-router.post('/login', async (req, res) => {
-  const key = req.ip + ':' + req.body.user;
+router.post('/login', sameSite, async (req, res) => {
+  const identifier = String(req.body.identifier || '').trim().slice(0, 254);
+  if (!identifier) return res.redirect('/login?e=user');
+  const key = req.ip + ':' + identifier.toLowerCase();
   const f = fails.get(key) || { n: 0, t: 0 };
   if (f.n >= 8 && Date.now() - f.t < 10 * 60e3) return res.redirect('/login?b=1');
-  const userId = Number(req.body.user);
-  if (!userId) return res.redirect('/login?e=user');
   const password = String(req.body.password || '');
   if (!password) return res.redirect('/login?e=password');
-  const u = await db.prepare('SELECT * FROM users WHERE id=? AND active=1').get(userId);
-  if (!u || !(await bcrypt.compare(password, u.pass_hash))) {
+  // email or username; accounts created before sign-up existed (no email) may still use their display name
+  const lower = identifier.toLowerCase();
+  const u = await db.prepare('SELECT * FROM users WHERE active=1 AND (lower(email)=? OR lower(username)=? OR (email IS NULL AND name=?)) ORDER BY id LIMIT 1').get(lower, lower, identifier);
+  // always run one hash comparison, so the response time does not reveal whether the account exists
+  const matches = await bcrypt.compare(password, u ? u.pass_hash : DUMMY_HASH);
+  if (!u || !matches) {
     if (fails.size > 2000) for (const [k, v] of fails) if (Date.now() - v.t > 10 * 60e3) fails.delete(k); // keep the map small
     fails.set(key, { n: f.n + 1, t: Date.now() });
-    return res.redirect(`/login?e=invalid&u=${Number(req.body.user) || ''}`);
+    return res.redirect('/login?e=invalid');
   }
   fails.delete(key);
-  const sid = crypto.randomBytes(24).toString('hex');
-  await db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').run(sid, u.id, crypto.randomBytes(16).toString('hex'), Date.now());
-  setCookie(res, sid, 14 * 86400);
-  res.redirect('/?welcome=1');
+  if (u.must_change_password && Date.now() > Number(u.temp_expires_at || 0)) return res.redirect('/login?e=expired');
+  await startSession(res, u.id);
+  res.redirect(u.must_change_password ? '/first-login' : '/?welcome=1');
 });
 router.post('/logout', needLogin, needCsrf, async (req, res) => {
   await db.prepare('DELETE FROM sessions WHERE id=?').run(cookies(req).sid);

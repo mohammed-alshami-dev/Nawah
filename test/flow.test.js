@@ -54,9 +54,8 @@ test('seeded data: /flow page over HTTP', async () => {
   try {
     const pw = Object.fromEntries(fs.readFileSync(path.join(tmp, 'initial-passwords.txt'), 'utf8').trim().split('\n').map((l) => l.split('\t')));
     assert.strictEqual((await fetch(base + '/flow', { redirect: 'manual' })).status, 302); // login required
-    const loginPage = await (await fetch(base + '/login')).text();
-    const hudaId = loginPage.match(/<option value="(\d+)"[^>]*>هدى/)[1];
-    const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `user=${hudaId}&username=huda&password=${pw['هدى']}&u=${hudaId}` });
+    const hudaId = (await pool.query('SELECT id FROM users WHERE name=$1', ['هدى'])).rows[0].id;
+    const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `identifier=huda&password=${pw['هدى']}` });
     const cookie = (r.headers.getSetCookie().find((c) => c.startsWith('sid=')) || '').split(';')[0];
     assert.ok(cookie, 'logged in');
     const html = await (await fetch(base + '/flow', { headers: { cookie } })).text();
@@ -80,11 +79,10 @@ test('Postgres: login, section save (transaction), comments, admin, theme', asyn
   const H = { 'content-type': 'application/x-www-form-urlencoded' };
   try {
     const pw = Object.fromEntries(fs.readFileSync(path.join(tmp, 'initial-passwords.txt'), 'utf8').trim().split('\n').map((l) => l.split('\t')));
-    const loginPage = await (await fetch(base + '/login')).text();
-    const id = loginPage.match(/<option value="(\d+)"[^>]*>محمد/)[1];
-    const bad = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ user: id, password: 'wrong' }) });
+    const id = (await pool.query('SELECT id FROM users WHERE name=$1', ['محمد'])).rows[0].id;
+    const bad = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ identifier: 'محمد', password: 'wrong' }) });
     assert.match(bad.headers.get('location'), /e=invalid/);
-    const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ user: id, password: pw['محمد'] }) });
+    const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ identifier: 'محمد', password: pw['محمد'] }) });
     const cookie = r.headers.getSetCookie().find((c) => c.startsWith('sid=')).split(';')[0];
     const get = async (u) => (await fetch(base + u, { headers: { cookie } }));
     const csrf = (await (await get('/')).text()).match(/name="_csrf" value="([^"]+)"/)[1];
@@ -129,8 +127,8 @@ test('clean URLs, legacy redirects and comment paging', async () => {
   const H = { 'content-type': 'application/x-www-form-urlencoded' };
   try {
     const pw = Object.fromEntries(fs.readFileSync(path.join(tmp, 'initial-passwords.txt'), 'utf8').trim().split('\n').map((l) => l.split('\t')));
-    const id = (await (await fetch(base + '/login')).text()).match(/<option value="(\d+)"[^>]*>لمى/)[1];
-    const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: new URLSearchParams({ user: id, password: pw['لمى'] }).toString() });
+    const id = (await pool.query('SELECT id FROM users WHERE name=$1', ['لمى'])).rows[0].id;
+    const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: new URLSearchParams({ identifier: 'لمى', password: pw['لمى'] }).toString() });
     const cookie = r.headers.getSetCookie().find((c) => c.startsWith('sid=')).split(';')[0];
     // old links still work
     const old = await fetch(base + '/s/2', { headers: { cookie }, redirect: 'manual' });
@@ -161,8 +159,8 @@ test('teams and projects: members only see their own projects', async () => {
   try {
     const pw = Object.fromEntries(fs.readFileSync(path.join(tmp, 'initial-passwords.txt'), 'utf8').trim().split('\n').map((l) => l.split('\t')));
     const login = async (name) => {
-      const id = (await (await fetch(base + '/login')).text()).match(new RegExp('<option value="(\\d+)"[^>]*>' + name))[1];
-      const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ user: id, password: pw[name] }) });
+      const id = (await pool.query('SELECT id FROM users WHERE name=$1', [name])).rows[0].id;
+      const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ identifier: name, password: pw[name] }) });
       return { id: Number(id), cookie: r.headers.getSetCookie().find((c) => c.startsWith('sid=')).split(';')[0] };
     };
     // all seeded sections belong to the default project/team
@@ -198,13 +196,14 @@ test('member list cache is dropped when an admin adds a member', async () => {
   const H = { 'content-type': 'application/x-www-form-urlencoded' };
   try {
     const pw = Object.fromEntries(fs.readFileSync(path.join(tmp, 'initial-passwords.txt'), 'utf8').trim().split('\n').map((l) => l.split('\t')));
-    const id = (await (await fetch(base + '/login')).text()).match(/<option value="(\d+)"[^>]*>محمد/)[1];
-    const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: new URLSearchParams({ user: id, password: pw['محمد'] }).toString() });
+    const id = (await pool.query('SELECT id FROM users WHERE name=$1', ['محمد'])).rows[0].id;
+    const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: new URLSearchParams({ identifier: 'محمد', password: pw['محمد'] }).toString() });
     const cookie = r.headers.getSetCookie().find((c) => c.startsWith('sid=')).split(';')[0];
     const csrf = (await (await fetch(base + '/admin', { headers: { cookie } })).text()).match(/name="_csrf" value="([^"]+)"/)[1];
-    assert.ok(!(await (await fetch(base + '/login')).text()).includes('سارة')); // warms the cache
+    const { users } = require('../src/repo');
+    assert.ok(!(await users()).some((u) => u.name === 'سارة')); // warms the cache
     await fetch(base + '/admin/members', { method: 'POST', redirect: 'manual', headers: { ...H, cookie }, body: new URLSearchParams({ _csrf: csrf, name: 'سارة', username: 'sara', password: 'secret123', role: 'member' }).toString() });
-    assert.ok((await (await fetch(base + '/login')).text()).includes('سارة'));
+    assert.ok((await users()).some((u) => u.name === 'سارة'));
   } finally { server.close(); }
 });
 
@@ -216,8 +215,8 @@ test('notifications: status changes -> team, comment delete -> owner, bell, read
   try {
     const pw = Object.fromEntries(fs.readFileSync(path.join(tmp, 'initial-passwords.txt'), 'utf8').trim().split('\n').map((l) => l.split('\t')));
     const login = async (name) => {
-      const id = (await (await fetch(base + '/login')).text()).match(new RegExp('<option value="(\\d+)"[^>]*>' + name))[1];
-      const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ user: id, password: pw[name] }) });
+      const id = (await pool.query('SELECT id FROM users WHERE name=$1', [name])).rows[0].id;
+      const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ identifier: name, password: pw[name] }) });
       const cookie = r.headers.getSetCookie().find((c) => c.startsWith('sid=')).split(';')[0];
       const csrf = (await (await fetch(base + '/', { headers: { cookie } })).text()).match(/name="_csrf" value="([^"]+)"/)[1];
       return { id: Number(id), cookie, csrf };
@@ -278,8 +277,8 @@ test('attachments: upload, type/size checks, download rules, links, delete, noti
   try {
     const pw = Object.fromEntries(fs.readFileSync(path.join(tmp, 'initial-passwords.txt'), 'utf8').trim().split('\n').map((l) => l.split('\t')));
     const login = async (name) => {
-      const id = (await (await fetch(base + '/login')).text()).match(new RegExp('<option value="(\\d+)"[^>]*>' + name))[1];
-      const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ user: id, password: pw[name] }) });
+      const id = (await pool.query('SELECT id FROM users WHERE name=$1', [name])).rows[0].id;
+      const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ identifier: name, password: pw[name] }) });
       const cookie = r.headers.getSetCookie().find((c) => c.startsWith('sid=')).split(';')[0];
       const csrf = (await (await fetch(base + '/', { headers: { cookie } })).text()).match(/name="_csrf" value="([^"]+)"/)[1];
       return { id: Number(id), cookie, csrf };
@@ -357,8 +356,8 @@ test('comment notifications: owner, editor and earlier commenters, never the aut
   try {
     const pw = Object.fromEntries(fs.readFileSync(path.join(tmp, 'initial-passwords.txt'), 'utf8').trim().split('\n').map((l) => l.split('\t')));
     const login = async (name) => {
-      const id = (await (await fetch(base + '/login')).text()).match(new RegExp('<option value="(\\d+)"[^>]*>' + name))[1];
-      const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ user: id, password: pw[name] }) });
+      const id = (await pool.query('SELECT id FROM users WHERE name=$1', [name])).rows[0].id;
+      const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ identifier: name, password: pw[name] }) });
       const cookie = r.headers.getSetCookie().find((c) => c.startsWith('sid=')).split(';')[0];
       const csrf = (await (await fetch(base + '/', { headers: { cookie } })).text()).match(/name="_csrf" value="([^"]+)"/)[1];
       return { id: Number(id), cookie, csrf };
@@ -410,9 +409,9 @@ test('security: open redirect, headers, CSRF, session invalidation, password len
     const nf = await fetch(base + '/no/such/page'); assert.strictEqual(nf.status, 404);
     // sessions and passwords
     const pw = Object.fromEntries(fs.readFileSync(path.join(tmp, 'initial-passwords.txt'), 'utf8').trim().split('\n').map((l) => l.split('\t')));
-    const id = (await (await fetch(base + '/login')).text()).match(/<option value="(\d+)"[^>]*>إبراهيم/)[1];
+    const id = (await pool.query('SELECT id FROM users WHERE name=$1', ['إبراهيم'])).rows[0].id;
     const login = async (password) => {
-      const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ user: id, password }) });
+      const r = await fetch(base + '/login', { method: 'POST', redirect: 'manual', headers: H, body: form({ identifier: 'إبراهيم', password }) });
       const c = r.headers.getSetCookie().find((x) => x.startsWith('sid='));
       return c ? c.split(';')[0] : null;
     };

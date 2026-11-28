@@ -34,6 +34,7 @@ router.get('/', needLogin, async (req, res) => {
   <div class="counts">${Object.keys(STATUS).map((k) => `<span class="pill ${k}">${statusName(req, k)} · ${cnt[k]}</span>`).join('')}</div></section>
   ${projectTabs(req, project)}<p class="mut project-name">${esc(project.team_name)} · ${esc(project.name)}</p>
   <div class="tabs"><a class="${!mine && !memberView ? 'on' : ''}" href="/">${text(req, 'كل الأقسام')}</a><a class="${mine ? 'on' : ''}" href="/?mine=1">${text(req, 'أقسامي')}</a>${members.map((u) => `<a class="${memberView === u.id ? 'on' : ''}" href="/?member=${u.id}">${esc(userName(req, u))} <small>(${u.section_count})</small></a>`).join('')}</div>`;
+  if (!all.length) html += `<section class="card"><h2>${text(req, 'لا توجد أقسام بعد')}</h2><p class="mut">${text(req, 'فريقك ومشروعك جاهزان. ابدأ بالتأكد من انضمام زملائك.')}</p><p><a class="btn" href="/team">${text(req, 'فريقي')}</a></p></section>`;
   for (const n of [1, 2, 3, 4]) {
     const list = all.filter((s) => s.unit === n
       && (mine ? (s.owner_id === req.user.id || s.owner_id == null)

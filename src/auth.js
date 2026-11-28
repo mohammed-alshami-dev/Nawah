@@ -19,10 +19,14 @@ const sessionMiddleware = async (req, res, next) => {
   if (sid) {
     // one round trip: session + user + unread count for the bell (the count is skipped on non-page requests)
     const withCount = req.method === 'GET' && !['/theme.css', '/sw.js', '/notifications/count'].includes(req.path);
-    const row = await db.prepare(`SELECT s.csrf, u.id, u.name, u.role,
+    const row = await db.prepare(`SELECT s.csrf, u.id, u.name, u.role, u.must_change_password,
       ${withCount ? '(SELECT COUNT(*) FROM notifications n WHERE n.user_id=u.id AND n.read_at IS NULL)' : '0'} AS unread
       FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.created_at>? AND u.active=1`).get(sid, Date.now() - 14 * 864e5);
-    if (row) { req.user = { id: row.id, name: row.name, role: row.role }; req.csrf = row.csrf; req.unread = Number(row.unread); }
+    if (row) { req.user = { id: row.id, name: row.name, role: row.role, mustChange: Boolean(row.must_change_password) }; req.csrf = row.csrf; req.unread = Number(row.unread); }
+  }
+  // an invited member can do nothing until the temporary password has been replaced
+  if (req.user?.mustChange && !['/first-login', '/logout', '/sw.js', '/theme.css'].includes(req.path) && !req.path.startsWith('/language/')) {
+    return req.method === 'GET' ? res.redirect('/first-login') : res.status(403).send('Change your temporary password first.');
   }
   next();
 };

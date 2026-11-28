@@ -71,7 +71,7 @@
       let message = '';
       if (field.validity.valueMissing) message = authMessages.required;
       else if (field.validity.tooShort) message = authMessages.short;
-      else if (field.validity.customError) message = authMessages.mismatch;
+      else if (field.validity.customError) message = authMessages.mismatch; else if (field.validity.typeMismatch || field.validity.patternMismatch) message = englishUi ? 'Check this value.' : 'تحقق من هذه القيمة.';
       field.setAttribute('aria-invalid', String(Boolean(message)));
       field.closest('label')?.classList.toggle('has-error', Boolean(message));
       if (error) error.textContent = message;

@@ -36,11 +36,12 @@ function page(req, title, body) {
   const ar = lang === 'ar';
   const path = req.path || '/';
   const on = (match) => (match(path) ? ' class="on" aria-current="page"' : '');
-  const links = req.user ? `<nav class="mainnav" aria-label="${ar ? 'التنقل الرئيسي' : 'Main navigation'}">
+  const links = req.user && !req.user.mustChange ? `<nav class="mainnav" aria-label="${ar ? 'التنقل الرئيسي' : 'Main navigation'}">
       <a href="/"${on((p) => p === '/' || p.startsWith('/sections/'))}>${text(req, 'الأقسام')}</a>
       <a href="/flow"${on((p) => p === '/flow')}>${text(req, 'مسار العمل')}</a>
+      <a href="/team"${on((p) => p.startsWith('/team'))}>${text(req, 'فريقي')}</a>
       ${isAdmin(req.user) ? `<a href="/admin"${on((p) => p.startsWith('/admin'))}>${text(req, 'لوحة الإدارة')}</a>` : ''}</nav>` : '';
-  const bell = req.user ? `<a class="tool bell${path.startsWith('/notifications') ? ' on' : ''}" href="/notifications" aria-label="${text(req, 'الإشعارات')}" title="${text(req, 'الإشعارات')}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="bell-count" id="bell-count"${req.unread ? '' : ' hidden'}>${req.unread > 9 ? '9+' : req.unread}</span></a>` : '';
+  const bell = req.user && !req.user.mustChange ? `<a class="tool bell${path.startsWith('/notifications') ? ' on' : ''}" href="/notifications" aria-label="${text(req, 'الإشعارات')}" title="${text(req, 'الإشعارات')}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="bell-count" id="bell-count"${req.unread ? '' : ' hidden'}>${req.unread > 9 ? '9+' : req.unread}</span></a>` : '';
   const themeBtn = `<button class="tool theme-toggle" type="button" id="theme-toggle" data-icon="1" data-light-label="${ar ? 'الوضع الفاتح' : 'Light mode'}" data-dark-label="${ar ? 'الوضع الداكن' : 'Dark mode'}" aria-label="${ar ? 'الوضع الداكن' : 'Dark mode'}" title="${ar ? 'تبديل الوضع الفاتح/الداكن' : 'Switch light / dark'}">${MOON}${SUN}</button>`;
   const langLink = `<a class="tool lang-switch" href="/language/${ar ? 'en' : 'ar'}?returnTo=${encodeURIComponent(req.originalUrl || '/')}" hreflang="${ar ? 'en' : 'ar'}" lang="${ar ? 'en' : 'ar'}">${ar ? 'English' : 'العربية'}</a>`;
   const userMenu = req.user ? `<details class="usermenu"><summary aria-label="${ar ? 'قائمة الحساب' : 'Account menu'}">${chip(req.user, lang)}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
@@ -48,7 +49,7 @@ function page(req, title, body) {
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(req.csrf)}"><button type="submit">${text(req, 'خروج')}</button></form></div></details>` : '';
   const brandName = ar ? 'تندرو هب' : 'TENDRO HUB';
   return `<!doctype html><html lang="${lang}" dir="${ar ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(text(req, title))} — ${brandName}</title><link rel="stylesheet" href="/static/style.css?v=17"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=14" defer></script></head><body>
+<title>${esc(text(req, title))} — ${brandName}</title><link rel="stylesheet" href="/static/style.css?v=18"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=15" defer></script></head><body>
 <header class="topbar"><a class="brand" href="/" aria-label="${brandName}"><img class="brand-logo" src="/static/tendro-hub.svg" alt=""><span>${brandName}</span></a>${links}<div class="tools">${bell}${themeBtn}${langLink}${userMenu}</div></header><div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div><main>${body}</main></body></html>`;
 }
 const csrfField = (req) => `<input type="hidden" name="_csrf" value="${esc(req.csrf)}">`;

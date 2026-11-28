@@ -96,6 +96,22 @@ CREATE TABLE IF NOT EXISTS notifications(
 CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id, id DESC);
 CREATE INDEX IF NOT EXISTS notifications_unread ON notifications(user_id) WHERE read_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS comments_client_request_id ON comments(client_request_id) WHERE client_request_id IS NOT NULL;
+-- sign-up, email verification and team invitations (additive only: existing accounts are untouched)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS specialty TEXT DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password INTEGER DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS temp_expires_at BIGINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS invited_team_id INTEGER;
+CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(lower(email)) WHERE email IS NOT NULL;
+ALTER TABLE team_members ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'member';
+CREATE TABLE IF NOT EXISTS pending_signups(
+  token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL, specialty TEXT NOT NULL,
+  team_name TEXT NOT NULL, project_name TEXT NOT NULL, pass_hash TEXT NOT NULL, code_hash TEXT NOT NULL,
+  expires_at BIGINT NOT NULL, last_sent_at BIGINT NOT NULL, created_at BIGINT NOT NULL,
+  sends INTEGER NOT NULL DEFAULT 1, attempts INTEGER NOT NULL DEFAULT 0, taken INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS pending_signups_email ON pending_signups(email);
+CREATE TABLE IF NOT EXISTS invite_log(id SERIAL PRIMARY KEY, team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE, sent_at BIGINT NOT NULL);
 `);
 }
 

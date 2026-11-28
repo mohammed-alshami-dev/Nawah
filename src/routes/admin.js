@@ -141,8 +141,9 @@ router.post('/admin/teams/:id/members', needLogin, needAdmin, needCsrf, async (r
   if (!(await db.prepare('SELECT id FROM teams WHERE id=?').get(teamId))) return res.redirect('/admin?e=invalid');
   const ids = [...new Set([].concat(req.body.member_ids || []).map(Number).filter(Number.isInteger))];
   await db.tx(async (tx) => {
+    const roles = new Map((await tx.prepare('SELECT user_id,role FROM team_members WHERE team_id=?').all(teamId)).map((r) => [r.user_id, r.role]));
     await tx.prepare('DELETE FROM team_members WHERE team_id=?').run(teamId);
-    for (const id of ids) await tx.prepare('INSERT INTO team_members(team_id,user_id) SELECT ?, id FROM users WHERE id=? ON CONFLICT DO NOTHING').run(teamId, id);
+    for (const id of ids) await tx.prepare('INSERT INTO team_members(team_id,user_id,role) SELECT ?, id, ? FROM users WHERE id=? ON CONFLICT DO NOTHING').run(teamId, roles.get(id) || 'member', id);
   });
   res.redirect('/admin?ok=team-members');
 });

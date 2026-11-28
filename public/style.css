@@ -162,3 +162,11 @@ input:focus,select:focus,textarea:focus,:root[data-theme="dark"] input:focus,:ro
 :root[data-theme="dark"] progress::-webkit-progress-value{background:var(--brand-primary)}
 :root[data-theme="dark"] progress::-moz-progress-bar{background:var(--brand-primary)}
 .flow-next li.state-ready,.flow-next li.state-draft,.flow-card:hover{border-color:var(--brand-primary)}.flow-card.mine{outline-color:var(--brand-primary)}
+/* ---- sign-up, verification and team ---- */
+.auth-switch{margin:14px 0 0;text-align:center;font-size:13px;color:var(--muted)}.auth-switch a{color:var(--brand-primary);font-weight:700}
+.verify-email{font-weight:700;text-align:center;overflow-wrap:anywhere}.code-input{text-align:center;font-size:24px;letter-spacing:10px}
+.member-list,.invite-results{list-style:none;margin:14px 0 0;padding:0}
+.member{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:13px 0;border-top:1px solid var(--line)}
+.member-main{display:grid;flex:1;min-width:180px;overflow-wrap:anywhere}.member-main span{font-size:12px}
+.member-actions{display:flex;gap:10px}.member-actions form{margin:0}
+.invite-results li{padding:4px 0;font-size:13px;overflow-wrap:anywhere}.invite-results .good{color:var(--ink)}.invite-results .bad{color:#b42318}:root[data-theme="dark"] .invite-results .bad{color:#ff9b91}
