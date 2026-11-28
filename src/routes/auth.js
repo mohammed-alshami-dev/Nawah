@@ -15,7 +15,7 @@ router.get('/login', async (req, res) => {
   if (req.user) return res.redirect('/');
   const selectedUser = /^\d+$/.test(String(req.query.u || '')) ? Number(req.query.u) : 0;
   const opts = (await users()).map((u) => `<option value="${u.id}"${u.id === selectedUser ? ' selected' : ''}>${esc(userName(req, u))}</option>`).join('');
-  const lockMessage = req.query.b ? `<p class="form-alert" role="alert">${text(req, 'محاولات كثيرة، جرّب بعد قليل')}</p>` : '';
+  const lockMessage = req.query.b ? `<p class="form-alert" role="alert">${text(req, 'محاولات كثيرة، حاول بعد قليل')}</p>` : '';
   const nameError = req.query.e === 'user' ? text(req, 'يرجى اختيار اسمك.') : '';
   const passError = ['password', 'invalid'].includes(String(req.query.e || '')) ? text(req, req.query.e === 'password' ? 'أدخل كلمة المرور.' : 'الاسم أو كلمة السر غير صحيحة') : '';
   res.send(page(req, 'دخول', `<form class="card narrow auth-form" method="post" action="/login" data-loading-label="${text(req, 'جارٍ تسجيل الدخول...')}"><div class="login-brand"><img src="/static/tendro-hub.svg" alt=""><strong>TENDRO HUB</strong></div><h1>${text(req, 'أهلًا بكم 👋')}</h1><p class="mut">${text(req, 'اختر اسمك وأدخل كلمة السر الخاصة بك.')}</p>${lockMessage}

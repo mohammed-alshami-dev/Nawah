@@ -52,7 +52,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   let h = `<p class="crumb"><a href="/">${text(req, '← كل الأقسام')}</a> · ${text(req, 'الوحدة')} ${s.unit}: ${unitName(req, s.unit)}</p>${dependencyNoteMarkup(req, dependencyPresentationForSection, true)}
   <form id="section-form" class="section-form" method="post" action="/sections/${s.id}/save-all" data-baseline="${esc(JSON.stringify({ content: s.content, status: s.status, mode: s.edit_mode, editor: s.editor_id == null ? '' : String(s.editor_id) }))}">${csrfField(req)}
   <section class="card"><div class="top"><h1>${esc(text(req, s.title))}</h1>${pill(s.status, req)}</div>
-  <p class="meta2">${text(req, 'المسؤول:')} ${chip(owner, req.lang)}${s.edit_mode === 'team' && owner ? ` · ${text(req, 'التعديل مفتوح للفريق')}` : ''}${s.edit_mode === 'person' ? ` · ${text(req, 'يعدّل معه:')} ${chip(U[s.editor_id], req.lang)}` : ''}${s.updated_at ? ` · ${text(req, 'آخر تعديل')} ${esc(fmt(s.updated_at, req.lang))} ${text(req, 'بواسطة')} ${esc(userName(req, U[s.updated_by]) || '')}` : ''}</p>
+  <p class="meta2">${text(req, 'المسؤول:')} ${chip(owner, req.lang)}${s.edit_mode === 'team' && owner ? ` · ${text(req, 'التعديل مفتوح للفريق')}` : ''}${s.edit_mode === 'person' ? ` · ${text(req, 'يشاركه التعديل:')} ${chip(U[s.editor_id], req.lang)}` : ''}${s.updated_at ? ` · ${text(req, 'آخر تعديل')} ${esc(fmt(s.updated_at, req.lang))} ${text(req, 'بواسطة')} ${esc(userName(req, U[s.updated_by]) || '')}` : ''}</p>
   ${s.hint ? `<p class="hint">💡 ${esc(text(req, s.hint))}</p>` : ''}`;
   const displayedContent = sectionText(s, req.lang);
   if (edit) {
@@ -60,12 +60,12 @@ router.get('/sections/:id', needLogin, async (req, res) => {
     <label>${text(req, 'المحتوى')}<textarea name="content" rows="14" maxlength="50000" placeholder="${text(req, 'اكتب هنا...')}">${esc(displayedContent)}</textarea></label>`;
   } else {
     h += displayedContent ? `<div class="content">${esc(displayedContent)}</div>` : `<p class="mut">${text(req, 'لم يُكتب شيء بعد.')}</p>`;
-    h += `<p class="lock">${text(req, '🔒 للعرض فقط — تقدر تكتب تعليقًا بالأسفل.')}</p>`;
+    h += `<p class="lock">${text(req, '🔒 للعرض فقط. يمكنك كتابة تعليق في الأسفل.')}</p>`;
   }
   h += '</section>';
   if (manage && owner) {
     const others = (await projectMembers(s.project_id)).filter((u) => u.active && u.id !== s.owner_id);
-    h += `<section class="card"><h2>${text(req, 'من يقدر يعدّل هذا القسم؟')}</h2>
+    h += `<section class="card"><h2>${text(req, 'من يمكنه تعديل هذا القسم؟')}</h2>
     <label class="r"><input type="radio" name="mode" value="owner"${s.edit_mode === 'owner' ? ' checked' : ''}> ${text(req, 'أنا فقط')}</label>
     <label class="r"><input type="radio" name="mode" value="team"${s.edit_mode === 'team' ? ' checked' : ''}> ${text(req, 'الفريق كله')}</label>
     <label class="r"><input type="radio" name="mode" value="person"${s.edit_mode === 'person' ? ' checked' : ''}> ${text(req, 'شخص محدد:')}
@@ -107,7 +107,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
 });
 router.post('/sections/:id/save', needLogin, needCsrf, async (req, res) => {
   const s = await loadSection(req, res); if (!s) return;
-  if (!canEdit(req.user, s)) return res.status(403).send(page(req, 'غير مسموح', `<p class="card">${text(req, 'ما عندك صلاحية تعديل هذا القسم.')}</p>`));
+  if (!canEdit(req.user, s)) return res.status(403).send(page(req, 'غير مسموح', `<p class="card">${text(req, 'ليست لديك صلاحية تعديل هذا القسم.')}</p>`));
 
   const sets = [], values = [];
   if (Object.prototype.hasOwnProperty.call(req.body, 'content')) {

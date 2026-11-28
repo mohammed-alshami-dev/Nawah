@@ -33,6 +33,6 @@ const sameToken = (a, b) => {
   if (typeof a !== 'string' || typeof b !== 'string' || !a || a.length !== b.length) return false;
   return require('crypto').timingSafeEqual(Buffer.from(a), Buffer.from(b));
 };
-const needCsrf = (req, res, next) => (req.body && sameToken(req.body._csrf, req.csrf)) ? next() : res.status(403).send(page(req, 'غير مسموح', `<p class="card">${text(req, 'انتهت صلاحية الصفحة، ارجع وحدّثها ثم جرّب مرة ثانية.')}</p>`));
+const needCsrf = (req, res, next) => (req.body && sameToken(req.body._csrf, req.csrf)) ? next() : res.status(403).send(page(req, 'غير مسموح', `<p class="card">${text(req, 'انتهت صلاحية الصفحة. ارجع وحدّثها ثم حاول مجددًا.')}</p>`));
 
 module.exports = { cookies, setCookie, needLogin, needAdmin, needCsrf, sessionMiddleware };

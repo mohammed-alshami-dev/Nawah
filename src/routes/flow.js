@@ -24,7 +24,7 @@ router.get('/flow', needLogin, async (req, res) => {
     const f = flow.get(x.id);
     if (f.state === 'done') return text(req, 'مكتمل');
     if (f.state === 'waiting') return `${text(req, 'ينتظر:')} ${f.pendingRequired.map((id) => `${text(req, byId.get(id).title)} (${ownerOf(byId.get(id))})`).join('، ')}`;
-    if (f.state === 'draft') return text(req, 'يقدر يبدأ بمسودة');
+    if (f.state === 'draft') return text(req, 'يمكن البدء بمسودة');
     return text(req, 'جاهز للبدء');
   };
   // my next steps: ready first, then draft, then waiting; earlier stages first

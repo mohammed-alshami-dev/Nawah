@@ -28,7 +28,7 @@ const users = async () => {
 };
 const invalidateUsers = () => { usersCache = null; };
 const userById = async (id) => db.prepare('SELECT id,name,username,role,active FROM users WHERE id=?').get(id);
-const settingsDefaults = { accent: '#171717', lightPage: '#f6f6f5', lightSurface: '#ffffff', lightText: '#171717', darkPage: '#151515', darkSurface: '#222222', darkText: '#f1f1f1' };
+const settingsDefaults = { accent: '#2563eb', lightPage: '#f4f6fa', lightSurface: '#ffffff', lightText: '#111827', darkPage: '#0f1115', darkSurface: '#171a21', darkText: '#f3f4f6' };
 // all settings in one query, cached for a few seconds (every page loads /theme.css)
 let settingsCache = null, settingsAt = 0;
 async function allSettings() {
