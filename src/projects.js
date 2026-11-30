@@ -5,9 +5,9 @@ const { isAdmin } = require('./permissions');
 
 async function projectsFor(user) {
   if (isAdmin(user)) {
-    return db.prepare('SELECT p.id,p.name,p.team_id,t.name AS team_name FROM projects p JOIN teams t ON t.id=p.team_id WHERE p.archived=0 ORDER BY p.id').all();
+    return db.prepare('SELECT p.id,p.name,p.team_id,p.unit_names,t.name AS team_name FROM projects p JOIN teams t ON t.id=p.team_id WHERE p.archived=0 ORDER BY p.id').all();
   }
-  return db.prepare(`SELECT p.id,p.name,p.team_id,t.name AS team_name FROM projects p JOIN teams t ON t.id=p.team_id
+  return db.prepare(`SELECT p.id,p.name,p.team_id,p.unit_names,t.name AS team_name FROM projects p JOIN teams t ON t.id=p.team_id
     JOIN team_members tm ON tm.team_id=p.team_id AND tm.user_id=? WHERE p.archived=0 ORDER BY p.id`).all(user.id);
 }
 // the project chosen with the switcher (cookie), or the first one the user may see

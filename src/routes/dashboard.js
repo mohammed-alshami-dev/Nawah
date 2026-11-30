@@ -1,10 +1,11 @@
 const express = require('express');
 const { needLogin } = require('../auth');
 const { db } = require('../db');
-const { STATUS, text, unitName, statusName, userName } = require('../i18n');
+const { STATUS, text, statusName, userName } = require('../i18n');
 const { dependencyRowsFor, users } = require('../repo');
 const { currentProject } = require('../projects');
-const { esc, chip, pill, page, projectTabs, noProjectPage, dependencyPresentation, dependencyNoteMarkup } = require('../views');
+const { canPlan, isEmptyProject } = require('../planning');
+const { esc, unitLabel, chip, pill, page, projectTabs, noProjectPage, dependencyPresentation, dependencyNoteMarkup } = require('../views');
 
 const router = express.Router();
 
@@ -34,13 +35,18 @@ router.get('/', needLogin, async (req, res) => {
   <div class="counts">${Object.keys(STATUS).map((k) => `<span class="pill ${k}">${statusName(req, k)} · ${cnt[k]}</span>`).join('')}</div></section>
   ${projectTabs(req, project)}<p class="mut project-name">${esc(project.team_name)} · ${esc(project.name)}</p>
   <div class="tabs"><a class="${!mine && !memberView ? 'on' : ''}" href="/">${text(req, 'كل الأقسام')}</a><a class="${mine ? 'on' : ''}" href="/?mine=1">${text(req, 'أقسامي')}</a>${members.map((u) => `<a class="${memberView === u.id ? 'on' : ''}" href="/?member=${u.id}">${esc(userName(req, u))} <small>(${u.section_count})</small></a>`).join('')}</div>`;
-  if (!all.length) html += `<section class="card"><h2>${text(req, 'لا توجد أقسام بعد')}</h2><p class="mut">${text(req, 'فريقك ومشروعك جاهزان. ابدأ بالتأكد من انضمام زملائك.')}</p><p><a class="btn" href="/team">${text(req, 'فريقي')}</a></p></section>`;
+  if (!all.length) {
+    const leader = (await isEmptyProject(project.id)) && (await canPlan(req.user, project.team_id));
+    html += leader
+      ? `<section class="card"><h2>${text(req, 'ابنوا خطة المشروع')}</h2><p class="mut">${text(req, 'يسألك المساعد عن الفكرة، ثم يقترح المراحل والمهام والاعتماديات لتراجعها.')}</p><p><a class="btn" href="/plan">${text(req, 'ابدأ مع المساعد')}</a> <a class="link" href="/team">${text(req, 'فريقي')}</a></p></section>`
+      : `<section class="card"><h2>${text(req, 'لا توجد أقسام بعد')}</h2><p class="mut">${text(req, 'ستظهر المهام هنا بعد أن يعتمد قائد الفريق خطة المشروع.')}</p><p><a class="btn" href="/team">${text(req, 'فريقي')}</a></p></section>`;
+  }
   for (const n of [1, 2, 3, 4]) {
     const list = all.filter((s) => s.unit === n
       && (mine ? (s.owner_id === req.user.id || s.owner_id == null)
         : memberView ? s.owner_id === memberView : true));
     if (!list.length) continue;
-    html += `<h2>${text(req, 'الوحدة')} ${n} · ${unitName(req, n)}</h2><div class="list">` + list.map((s) => {
+    html += `<h2>${text(req, 'الوحدة')} ${n} · ${unitLabel(req, n, project.unit_names)}</h2><div class="list">` + list.map((s) => {
       const presentation = dependencyPresentation(req, s, dependenciesBySection.get(s.id) || []);
       const editLabel = s.edit_mode === 'team' ? text(req, 'مفتوح التعديل للجميع') : s.edit_mode === 'person' && s.editor_id ? `${text(req, 'مفتوح التعديل لـ')} ${userName(req, U[s.editor_id])}` : '';
       return `<a class="row" id="section-${s.id}" href="/sections/${s.id}">

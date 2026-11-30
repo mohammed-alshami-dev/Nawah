@@ -112,6 +112,12 @@ CREATE TABLE IF NOT EXISTS pending_signups(
   sends INTEGER NOT NULL DEFAULT 1, attempts INTEGER NOT NULL DEFAULT 0, taken INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS pending_signups_email ON pending_signups(email);
 CREATE TABLE IF NOT EXISTS invite_log(id SERIAL PRIMARY KEY, team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE, sent_at BIGINT NOT NULL);
+-- planning assistant: per-project phase names, the unapproved draft, and a usage log for the daily quota
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS unit_names TEXT;
+CREATE TABLE IF NOT EXISTS plan_drafts(project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+  input TEXT NOT NULL, questions TEXT, plan TEXT, updated_at BIGINT NOT NULL);
+CREATE TABLE IF NOT EXISTS ai_usage(id SERIAL PRIMARY KEY, project_id INTEGER NOT NULL, user_id INTEGER NOT NULL, created_at BIGINT NOT NULL);
+CREATE INDEX IF NOT EXISTS ai_usage_time ON ai_usage(created_at);
 `);
 }
 

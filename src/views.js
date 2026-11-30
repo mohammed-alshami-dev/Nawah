@@ -1,4 +1,4 @@
-const { enText, text, statusName, userName } = require('./i18n');
+const { enText, text, unitName, statusName, userName } = require('./i18n');
 const { isAdmin } = require('./permissions');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -49,7 +49,7 @@ function page(req, title, body) {
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(req.csrf)}"><button type="submit">${text(req, 'خروج')}</button></form></div></details>` : '';
   const brandName = ar ? 'تندرو هب' : 'TENDRO HUB';
   return `<!doctype html><html lang="${lang}" dir="${ar ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(text(req, title))} — ${brandName}</title><link rel="stylesheet" href="/static/style.css?v=18"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=15" defer></script></head><body>
+<title>${esc(text(req, title))} — ${brandName}</title><link rel="stylesheet" href="/static/style.css?v=19"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=15" defer></script></head><body>
 <header class="topbar"><a class="brand" href="/" aria-label="${brandName}"><img class="brand-logo" src="/static/tendro-hub.svg" alt=""><span>${brandName}</span></a>${links}<div class="tools">${bell}${themeBtn}${langLink}${userMenu}</div></header><div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div><main>${body}</main></body></html>`;
 }
 const csrfField = (req) => `<input type="hidden" name="_csrf" value="${esc(req.csrf)}">`;
@@ -59,9 +59,15 @@ const contrastText = (hex) => {
   return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] > 0.42 ? '#111111' : '#ffffff';
 };
 
+const unitLabel = (req, n, unitNames) => {
+  let own = null;
+  try { own = JSON.parse(unitNames || 'null'); } catch { /* fall back to the default names */ }
+  return Array.isArray(own) && own[n - 1] ? esc(own[n - 1]) : unitName(req, n);
+};
+
 // project switcher (only when the person can see more than one project)
 const projectTabs = (req, info, to = '') => info.all.length > 1
   ? `<div class="tabs project-tabs" aria-label="${req.lang === 'en' ? 'Projects' : 'المشاريع'}">${info.all.map((p) => `<a class="${p.id === info.id ? 'on' : ''}" href="/project/${p.id}${to ? '?to=' + to : ''}">${esc(p.name)}</a>`).join('')}</div>` : '';
 const noProjectPage = (req) => page(req, 'الأقسام', `<section class="card"><h1>${text(req, 'لا يوجد مشروع بعد')}</h1><p class="mut">${text(req, 'لست عضوًا في أي فريق. اطلب من المدير إضافتك إلى فريق.')}</p></section>`);
 
-module.exports = { projectTabs, noProjectPage, esc, nowIso, fmt, chip, pill, page, csrfField, contrastText, dependencyPresentation, dependencyNoteMarkup };
+module.exports = { unitLabel, projectTabs, noProjectPage, esc, nowIso, fmt, chip, pill, page, csrfField, contrastText, dependencyPresentation, dependencyNoteMarkup };

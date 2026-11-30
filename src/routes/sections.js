@@ -1,14 +1,14 @@
 const express = require('express');
 const { needLogin, needCsrf } = require('../auth');
 const { db } = require('../db');
-const { STATUS, text, unitName, statusName, userName } = require('../i18n');
+const { STATUS, text, statusName, userName } = require('../i18n');
 const { canEdit, canManage } = require('../permissions');
 const { dependencyRowsFor, users, userById } = require('../repo');
 const { bilingualText, sectionText, commentText } = require('../translate');
 const { canViewProject, projectMembers } = require('../projects');
 const { notifyProject, notifyUser, notifySome } = require('../notifications');
 const A = require('../attachments');
-const { esc, nowIso, fmt, chip, pill, page, csrfField, dependencyPresentation, dependencyNoteMarkup } = require('../views');
+const { esc, unitLabel, nowIso, fmt, chip, pill, page, csrfField, dependencyPresentation, dependencyNoteMarkup } = require('../views');
 
 const router = express.Router();
 
@@ -31,6 +31,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
     }
   }
   const owner = s.owner_id ? await userById(s.owner_id) : null;
+  const unitNames = (await db.prepare('SELECT unit_names FROM projects WHERE id=?').get(s.project_id))?.unit_names;
   const edit = canEdit(req.user, s), manage = canManage(req.user, s);
   const dependencyPresentationForSection = dependencyPresentation(req, s, (await dependencyRowsFor([s.id])).get(s.id) || []);
   const U = Object.fromEntries((await users()).map((u) => [u.id, u]));
@@ -49,7 +50,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
       c.body_ar = pair.ar; c.body_en = pair.en; c.source_lang = pair.sourceLang;
     }));
   }
-  let h = `<p class="crumb"><a href="/">${text(req, '← كل الأقسام')}</a> · ${text(req, 'الوحدة')} ${s.unit}: ${unitName(req, s.unit)}</p>${dependencyNoteMarkup(req, dependencyPresentationForSection, true)}
+  let h = `<p class="crumb"><a href="/">${text(req, '← كل الأقسام')}</a> · ${text(req, 'الوحدة')} ${s.unit}: ${unitLabel(req, s.unit, unitNames)}</p>${dependencyNoteMarkup(req, dependencyPresentationForSection, true)}
   <form id="section-form" class="section-form" method="post" action="/sections/${s.id}/save-all" data-baseline="${esc(JSON.stringify({ content: s.content, status: s.status, mode: s.edit_mode, editor: s.editor_id == null ? '' : String(s.editor_id) }))}">${csrfField(req)}
   <section class="card"><div class="top"><h1>${esc(text(req, s.title))}</h1>${pill(s.status, req)}</div>
   <p class="meta2">${text(req, 'المسؤول:')} ${chip(owner, req.lang)}${s.edit_mode === 'team' && owner ? ` · ${text(req, 'التعديل مفتوح للفريق')}` : ''}${s.edit_mode === 'person' ? ` · ${text(req, 'يشاركه التعديل:')} ${chip(U[s.editor_id], req.lang)}` : ''}${s.updated_at ? ` · ${text(req, 'آخر تعديل')} ${esc(fmt(s.updated_at, req.lang))} ${text(req, 'بواسطة')} ${esc(userName(req, U[s.updated_by]) || '')}` : ''}</p>
