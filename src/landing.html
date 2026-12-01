@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tendro Hub — تندرو هب</title>
+<meta name="description" content="من فكرة مشروع التخرج إلى خطة عمل واضحة لفريقك. From graduation idea to a clear team workflow.">
+<link rel="icon" href="/static/tendro-hub.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/landing.css?v=1">
+<script src="/static/landing.js?v=1" defer></script>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="logo" href="#top"><img src="/static/tendro-hub.svg" alt="" width="34" height="34"><span data-i="brand"></span></a>
+  <nav class="nav-links" aria-label="main">
+    <a href="#how" data-i="nav1"></a><a href="#features" data-i="nav2"></a><a href="#faq" data-i="nav3"></a>
+  </nav>
+  <div class="tools">
+    <button class="lang" id="theme" type="button">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.500 17.500L5 19"/></svg>
+    </button>
+    <button class="lang" id="lang" type="button" aria-label="Switch language">EN</button>
+    <a class="login-link" href="/login" data-i="signin"></a>
+    <a class="btn btn-accent" href="/register" data-i="cta1"></a>
+  </div>
+</div></header>
+
+<main id="top">
+<div class="wrap hero">
+  <div>
+    <span class="eyebrow" data-i="eyebrow"></span>
+    <h1 data-i="h1"></h1>
+    <p class="lead" data-i="lead"></p>
+    <form class="idea" id="idea" novalidate>
+      <input id="ideaIn" maxlength="120" data-ph="ph" data-al="phAl">
+      <button class="btn btn-accent" type="submit" data-i="tryBtn"></button>
+    </form>
+    <p class="hint" id="hint" data-i="hint" aria-live="polite"></p>
+    <div class="chips"><button type="button" class="chip" data-i="ex1"></button><button type="button" class="chip" data-i="ex2"></button></div>
+  </div>
+  <div class="board" role="img" aria-label="Task board preview" data-al="boardAl">
+    <div class="board-top"><span data-i="bTitle"></span><span data-i="bProg"></span></div>
+    <div class="cols">
+      <div class="col"><h4><span class="dot d-todo"></span><span data-i="sTodo"></span></h4>
+        <div class="task"><b data-i="t1"></b><div class="meta"><span class="dep" data-i="dep1"></span><span class="av">S</span></div></div>
+      </div>
+      <div class="col"><h4><span class="dot d-doing"></span><span data-i="sDoing"></span></h4>
+        <div class="task"><b data-i="t2"></b><div class="meta"><span data-i="own"></span><span class="av">A</span></div></div>
+        <div class="task"><b data-i="t3"></b><div class="meta"><span data-i="own"></span><span class="av">M</span></div></div>
+      </div>
+      <div class="col"><h4><span class="dot d-done"></span><span data-i="sDone"></span></h4>
+        <div class="task"><b data-i="t4"></b><div class="meta"><span data-i="own"></span><span class="av">L</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap"><div class="result" id="result" hidden aria-live="polite">
+  <span class="tag" data-i="demoTag"></span>
+  <h3 id="rTitle" dir="auto"></h3>
+  <div class="rgrid">
+    <div class="rbox"><b data-i="r1"></b><span data-i="r1v"></span></div>
+    <div class="rbox"><b data-i="r2"></b><span data-i="r2v"></span></div>
+    <div class="rbox"><b data-i="r3"></b><span data-i="r3v"></span></div>
+  </div>
+  <p class="rcta"><span data-i="rcta"></span> <a class="btn btn-accent" href="/register" data-i="bandBtn"></a></p>
+</div></div>
+
+<section id="live"><div class="wrap">
+  <h2 class="center" data-i="wT"></h2><p class="sub center" data-i="wS"></p>
+  <div class="win" role="img" data-al="wAl">
+    <div class="win-bar"><span class="lights"><i></i><i></i><i></i></span><span>workflow · graduation-project.json</span><span class="run" id="runlbl">running</span></div>
+    <div class="canvas" id="canvas">
+      <svg viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true">
+        <path id="p-idea-ver" d="M120 56H400"/><path id="p-ver-ai" d="M400 56H680"/>
+        <path id="p-ver-hub" d="M400 56V200"/>
+        <path id="p-hub-roles" d="M400 200C400 280 120 260 120 344"/>
+        <path id="p-hub-tasks" d="M400 200V344"/>
+        <path id="p-hub-deps" d="M400 200C400 280 680 260 680 344"/>
+        <circle class="pk" r="5"><animateMotion dur="3.2s" repeatCount="indefinite" path="M120 56H400V200"/></circle>
+        <circle class="pk" r="5"><animateMotion dur="3.6s" begin="1s" repeatCount="indefinite" path="M400 200C400 280 120 260 120 344"/></circle>
+        <circle class="pk" r="5"><animateMotion dur="3s" begin="2s" repeatCount="indefinite" path="M400 200C400 280 680 260 680 344"/></circle>
+      </svg>
+      <div class="node" id="n-idea"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg></span><div class="nm"><span data-i="n1"></span><small data-i="n1s"></small></div></div>
+      <div class="node" id="n-ver"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div class="nm"><span data-i="n2"></span><small data-i="n2s"></small></div></div>
+      <div class="node" id="n-ai"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg></span><div class="nm"><span data-i="n3"></span><small data-i="n3s"></small></div></div>
+      <div class="node hub" id="n-hub"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/></svg></span><div class="nm"><span>Tendro Hub</span><small data-i="n4s"></small></div></div>
+      <div class="node" id="n-roles"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a3.5 3.5 0 0 1 0 7"/></svg></span><div class="nm"><span data-i="n5"></span><small data-i="n5s"></small></div></div>
+      <div class="node" id="n-tasks"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg></span><div class="nm"><span data-i="n6"></span><small data-i="n6s"></small></div></div>
+      <div class="node" id="n-deps"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></svg></span><div class="nm"><span data-i="n7"></span><small data-i="n7s"></small></div></div>
+    </div>
+    <div class="logs" id="logs" aria-live="off"></div>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <h2 data-i="howT"></h2><p class="sub" data-i="howS"></p>
+  <div class="steps">
+    <div class="step"><h3 data-i="s1t"></h3><p data-i="s1p"></p></div>
+    <div class="step"><h3 data-i="s2t"></h3><p data-i="s2p"></p></div>
+    <div class="step"><h3 data-i="s3t"></h3><p data-i="s3p"></p></div>
+    <div class="step"><h3 data-i="s4t"></h3><p data-i="s4p"></p></div>
+  </div>
+</div></section>
+
+<section id="deps"><div class="wrap">
+  <h2 data-i="dT"></h2><p class="sub" data-i="dS"></p>
+  <div class="dgrid" id="dgrid"></div>
+  <div class="dinfo" id="dinfo" aria-live="polite"></div>
+</div></section>
+
+<section id="roles"><div class="wrap">
+  <h2 data-i="rT"></h2><p class="sub" data-i="rS"></p>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="panel" id="panel" role="tabpanel"></div>
+</div></section>
+
+<section id="compare"><div class="wrap">
+  <h2 data-i="cT"></h2><p class="sub" data-i="cS"></p>
+  <div class="vs">
+    <div class="chat"><h3 data-i="before"></h3><div id="msgs"></div></div>
+    <div class="after"><h3 data-i="after"></h3><div id="rows"></div></div>
+  </div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <h2 data-i="fT"></h2><p class="sub" data-i="fS"></p>
+  <div class="feats">
+    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg><h3 data-i="f1t"></h3><p data-i="f1p"></p></div>
+    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><h3 data-i="f2t"></h3><p data-i="f2p"></p></div>
+    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a3.5 3.5 0 0 1 0 7M22 21c0-3-1.5-5-4-5.7"/></svg><h3 data-i="f3t"></h3><p data-i="f3p"></p></div>
+    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></svg><h3 data-i="f4t"></h3><p data-i="f4p"></p></div>
+    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><h3 data-i="f5t"></h3><p data-i="f5p"></p></div>
+    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><h3 data-i="f6t"></h3><p data-i="f6p"></p></div>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap narrow">
+  <h2 data-i="qT"></h2><div id="qa" class="qa"></div>
+</div></section>
+
+<section id="join"><div class="wrap"><div class="band">
+  <h2 data-i="bandT"></h2><p data-i="bandP"></p>
+  <a class="btn btn-accent" href="/register" data-i="bandBtn"></a>
+</div></div></section>
+</main>
+<footer><div class="wrap">© 2026 Tendro Hub · <span data-i="foot"></span></div></footer>
+</body>
+</html>
