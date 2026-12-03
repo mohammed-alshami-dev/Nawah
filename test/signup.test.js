@@ -95,7 +95,7 @@ test('no account exists until the emailed code is entered; guesses are limited; 
   // the assessment is used up: the same browser cannot open a second account with it
   assert.strictEqual((await fetch(base + '/register', { headers: { cookie: lead } })).status, 403);
   // the idea's full plan is waiting for review
-  assert.match(await (await get('/plan', sid(ok))).text(), /Plan task 4/);
+  assert.match(await (await get('/plan', sid(ok))).text(), /name="spec_1"/, 'the team step comes first');
   leader = sid(ok);
   assert.ok(leader);
   assert.strictEqual(where(await send('/verify', { t: token, code: fresh })), '/register');

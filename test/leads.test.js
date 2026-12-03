@@ -7,7 +7,7 @@ const { start } = require('./pg-server');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tendro-leads-'));
 const outbox = path.join(tmp, 'outbox');
 Object.assign(process.env, { PASSWORDS_DIR: tmp, PG_POOL_MAX: '1', GEMINI_API_KEY: 'test-key', MAIL_DEV_OUTBOX: outbox, APP_URL: 'https://example.test',
-  LEAD_ASSESS_PER_IP_DAY: '5', AI_DAILY_LANDING: '50' });
+  LEAD_ASSESS_PER_IP_DAY: '5', AI_DAILY_LANDING: '50', AI_RETRY_DELAY_MS: '5' });
 process.env.GOOGLE_TRANSLATE_API_KEY = 'x';
 
 const realFetch = global.fetch;
@@ -92,8 +92,14 @@ test('signing up with the pass creates the team, the project and the full plan',
   const user = await one("SELECT * FROM users WHERE email='lina@example.com'");
   const project = await one('SELECT p.* FROM projects p JOIN team_members tm ON tm.team_id=p.team_id WHERE tm.user_id=$1 AND tm.role=$2', [user.id, 'leader']);
   assert.strictEqual(project.name, 'Clinic booking');
+  // first the team: the plan is rebuilt on the real members' specialities
+  const roster = await (await get('/plan', leader)).text();
+  assert.match(roster, /name="spec_1"/); assert.ok(!roster.includes('Secret task 6'), 'no plan before the team is described');
+  const csrf = roster.match(/name="_csrf" value="([^"]+)"/)[1];
+  const built = await post('/plan/team', { _csrf: csrf, project_id: project.id, spec_0: 'backend', name_1: 'Omar', spec_1: 'design' }, leader);
+  assert.strictEqual(where(built), '/plan');
   const review = await (await get('/plan', leader)).text();
-  assert.match(review, /Secret task 6/);
+  assert.match(review, /Secret task 6/); assert.match(review, /Omar/);
   assert.strictEqual((await one('SELECT COUNT(*)::int n FROM sections WHERE project_id=$1', [project.id])).n, 0, 'nothing before the leader approves');
   assert.strictEqual((await one("SELECT status FROM leads WHERE user_id=$1", [user.id])).status, 'used');
   // one assessment, one account

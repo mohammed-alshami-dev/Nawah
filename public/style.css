@@ -181,3 +181,8 @@ input:focus,select:focus,textarea:focus,:root[data-theme="dark"] input:focus,:ro
 .lead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}.lead p{margin:3px 0;overflow-wrap:anywhere}.lead-text{font-size:13px}
 .lead-actions{display:grid;gap:8px;justify-items:center}.lead-actions form{margin:0}
 @media(max-width:640px){.lead{grid-template-columns:1fr}.lead-actions{justify-items:start}}
+/* ---- planning assistant: steps and team ---- */
+.plan-steps{display:flex;gap:8px;list-style:none;margin:12px 0 18px;padding:0;counter-reset:s;flex-wrap:wrap}.plan-steps li{counter-increment:s;padding:5px 12px;border:1px solid var(--line-strong);border-radius:999px;font-size:12px;color:var(--muted)}.plan-steps li:before{content:counter(s) ". "}.plan-steps li.on{background:var(--brand-primary);border-color:var(--brand-primary);color:var(--brand-ink);font-weight:700}.plan-steps li.done{color:var(--ink)}
+.roster{display:grid;gap:10px}.roster-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;align-items:end;padding:6px 12px;border:1px solid var(--line);border-radius:12px}.roster-row label{margin:6px 0}.roster-row.joined{background:var(--soft)}.roster-note{margin:0 0 14px;font-size:12px}
+.plan-team{margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-size:13px;overflow-wrap:anywhere}
+@media(max-width:640px){.roster-row{grid-template-columns:1fr}}

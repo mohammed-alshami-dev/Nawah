@@ -5,7 +5,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { start } = require('./pg-server');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tendro-plan-'));
-Object.assign(process.env, { PASSWORDS_DIR: tmp, PG_POOL_MAX: '1', GEMINI_API_KEY: 'test-gemini-key', GROQ_API_KEY: 'test-groq-key', AI_DAILY_PER_PROJECT: '8' });
+const outbox = path.join(tmp, 'outbox');
+Object.assign(process.env, { PASSWORDS_DIR: tmp, PG_POOL_MAX: '1', GEMINI_API_KEY: 'test-gemini-key', GROQ_API_KEY: 'test-groq-key', AI_DAILY_PER_PROJECT: '12', AI_RETRY_DELAY_MS: '5', MAIL_DEV_OUTBOX: outbox, APP_URL: 'https://example.test' });
 // keep config.js from loading a real translation key out of a developer's .env
 process.env.GOOGLE_TRANSLATE_API_KEY = 'x';
 
@@ -51,6 +52,8 @@ async function person(name, specialty, teamId, role) {
   return { id: u.id, cookie };
 }
 
+const outsiderId = () => outsiderUid;
+let outsiderUid = 0;
 const task = (id, extra = {}) => ({ id, title: 'Task ' + id, description: 'desc', phase: 1, member: 'M1', days: 3, depends_on: [], ...extra });
 const goodPlan = () => ({ feasibility: 'feasible', summary: 'Looks fine', estimated_weeks: 9, requirements: ['db'], risks: ['time'], phases: ['Study <b>', 'Build', 'Test'],
   tasks: [task('a', { title: '<script>alert(1)</script>', depends_on: [{ id: 'd', type: 'mandatory' }] }), task('b', { phase: 2, member: 'M2', depends_on: [{ id: 'a', type: 'mandatory' }] }),
@@ -73,6 +76,7 @@ test('only the leader of an empty project can use the assistant', async () => {
   teamId = (await one("INSERT INTO teams(name) VALUES('Plan team') RETURNING id")).id;
   projectId = (await one("INSERT INTO projects(team_id,name) VALUES($1,'Clinic booking') RETURNING id", [teamId])).id;
   leader = await person('lead', 'backend', teamId, 'leader');
+  outsiderUid = (await one("SELECT id FROM users WHERE username='huda'")).id;
   member = await person('mate', 'design', teamId, 'member');
   assert.match(await html('/', leader.cookie), /href="\/plan"/);
   assert.ok(!/href="\/plan"/.test(await html('/', member.cookie)));
@@ -117,13 +121,64 @@ test('a reply wrapped in extra text still parses; a malformed reply is retried o
   assert.deepStrictEqual(calls.slice(before).map((c) => c.who), ['gemini', 'gemini']);
 });
 
-test('when Gemini fails Groq answers; when both fail the input is kept', async () => {
-  reply = { gemini: 429, groq: 'not json at all' };
-  assert.match(where(await send('/plan/generate', { _csrf: csrf, project_id: projectId, answer_0: 'patients' }, leader.cookie)), /e=busy/);
-  assert.match(await html('/plan', leader.cookie), /patients/);
-  reply = { gemini: 429, groq: goodPlan() };
+test('a short overload (503) is retried once; a quota error (429) is not', async () => {
+  const { generate } = require('../src/ai');
+  const accept = (raw) => (raw && raw.ok ? raw : null);
+  const real = global.fetch;
+  const run = async (statuses) => {
+    const seen = [];
+    global.fetch = async (url, options) => {
+      if (!String(url).includes('generativelanguage') && !String(url).includes('api.groq.com')) return real(url, options);
+      const who = String(url).includes('groq') ? 'groq' : 'gemini';
+      const status = who === 'gemini' ? statuses.shift() : 500;
+      seen.push(who + ':' + status);
+      return status === 200 ? Response.json({ candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }] }) : new Response('{}', { status });
+    };
+    try { return { result: await generate('s', 'u', accept), seen }; } finally { global.fetch = real; }
+  };
+  let r = await run([503, 200]);
+  assert.deepStrictEqual(r.result, { ok: true }); assert.deepStrictEqual(r.seen, ['gemini:503', 'gemini:200']);
+  r = await run([429, 200]);
+  assert.strictEqual(r.result, null); assert.deepStrictEqual(r.seen, ['gemini:429', 'groq:500', 'groq:500']);
+});
+
+const team = (rows) => {
+  const body = { _csrf: csrf, project_id: projectId };
+  rows.forEach((r, i) => { if (r.uid) body['uid_' + i] = r.uid; body['name_' + i] = r.name || ''; body['spec_' + i] = r.spec || ''; if (r.email) body['email_' + i] = r.email; });
+  return send('/plan/team', body, leader.cookie);
+};
+
+test('no plan without the team: answers lead to the team step, which needs names and specialities', async () => {
+  const before = calls.length;
   assert.strictEqual(where(await send('/plan/generate', { _csrf: csrf, project_id: projectId, answer_0: 'patients' }, leader.cookie)), '/plan');
+  assert.strictEqual(calls.length, before, 'answering does not call the AI');
+  const page = await html('/plan', leader.cookie);
+  assert.match(page, /name="spec_0"/); assert.match(page, /value="Name-lead"/); assert.match(page, /value="Name-mate"/);
+  for (const [rows, code] of [
+    [[{ spec: 'backend' }], 'roster'], // the leader alone
+    [[{ spec: 'backend' }, { name: 'Sara' }], 'roster'], // a member without a speciality
+    [[{ spec: 'backend' }, { name: 'Sara', spec: 'design', email: 'not-an-email' }], 'roster-email'],
+    [[{ spec: 'backend' }, { name: 'A', spec: 'design', email: 'a@example.com' }, { name: 'B', spec: 'ai', email: 'A@example.com' }], 'roster-email'],
+  ]) assert.match(where(await team(rows)), new RegExp('e=' + code + '$'), JSON.stringify(rows));
+  assert.strictEqual(calls.length, before, 'no AI call for an incomplete team');
+  const approve = await send('/plan/approve', { _csrf: csrf, project_id: projectId, keep_0: '1' }, leader.cookie);
+  assert.notStrictEqual(where(approve), '/flow');
+});
+
+test('the plan is built on the team: specialities only, never names or emails; Groq takes over when Gemini fails', async () => {
+  reply = { gemini: 429, groq: 'not json at all' };
+  const rows = [{ spec: 'backend' }, { uid: member.id, spec: 'design' }, { name: 'Sara Hidden', spec: 'frontend', email: 'sara@example.com' }, { uid: outsiderId(), name: 'Intruder', spec: 'ai' }];
+  assert.match(where(await team(rows)), /e=busy/);
+  reply = { gemini: 429, groq: goodPlan() };
+  assert.strictEqual(where(await team(rows)), '/plan');
   assert.deepStrictEqual(calls.slice(-2).map((c) => c.who), ['gemini', 'groq']);
+  const body = calls.at(-1).body;
+  assert.match(body, /M1 \(backend\), M2 \(design\), M3 \(frontend\)/);
+  for (const secret of ['Sara Hidden', 'sara@example.com', 'Name-mate', 'Intruder']) assert.ok(!body.includes(secret), 'sent ' + secret);
+  const draft = JSON.parse((await one('SELECT roster FROM plan_drafts WHERE project_id=$1', [projectId])).roster);
+  assert.deepStrictEqual(draft.map((r) => r.name), ['Name-lead', 'Name-mate', 'Sara Hidden'], 'someone from another team is not added');
+  const page = await html('/plan', leader.cookie);
+  assert.match(page, /Sara Hidden/); assert.match(page, /href="\/plan\?team=edit"/);
 });
 
 test('the review page escapes model text, and nothing is saved before approval', async () => {
@@ -134,17 +189,24 @@ test('the review page escapes model text, and nothing is saved before approval',
 });
 
 test('approval creates sections and dependencies that show in the work flow, exactly once', async () => {
-  outsider = (await one("SELECT id FROM users WHERE username='huda'")).id;
   const fields = { _csrf: csrf, project_id: projectId };
-  for (let i = 0; i < 5; i++) Object.assign(fields, { ['title_' + i]: i === 0 ? 'Edited <i>title</i>' : 'Task ' + i, ['phase_' + i]: String(i < 2 ? 1 : 2), ['owner_' + i]: String(i === 1 ? outsider : member.id), ['keep_' + i]: '1' });
+  // slots: 0 leader, 1 mate (joined), 2 Sara (not joined, has an email); 9 is not a slot
+  for (let i = 0; i < 5; i++) Object.assign(fields, { ['title_' + i]: i === 0 ? 'Edited <i>title</i>' : 'Task ' + i, ['phase_' + i]: String(i < 2 ? 1 : 2), ['owner_' + i]: ['1', '9', '2', '0', '1'][i], ['keep_' + i]: '1' });
   assert.match(where(await send('/plan/approve', { _csrf: csrf, project_id: projectId, keep_0: '1' }, leader.cookie)), /e=empty/);
   delete fields.keep_4;
   const [a, b] = await Promise.all([send('/plan/approve', fields, leader.cookie), send('/plan/approve', fields, leader.cookie)]);
   assert.ok([where(a), where(b)].includes('/flow'));
   const rows = (await pool.query('SELECT * FROM sections WHERE project_id=$1 ORDER BY pos', [projectId])).rows;
   assert.strictEqual(rows.length, 4);
-  assert.strictEqual(rows[1].owner_id, null, 'a person from another team cannot be assigned');
+  assert.strictEqual(rows[0].owner_id, member.id);
+  assert.strictEqual(rows[1].owner_id, null, 'an unknown slot leaves the task unassigned');
   assert.strictEqual(rows[1].edit_mode, 'team');
+  // Sara was invited when the plan was approved, and owns her task
+  const sara = await one("SELECT id,name,must_change_password FROM users WHERE email='sara@example.com'");
+  assert.ok(sara && sara.must_change_password);
+  assert.strictEqual(sara.name, 'Sara Hidden', 'the invited account takes the name the leader wrote');
+  assert.strictEqual(rows[2].owner_id, sara.id);
+  assert.ok(fs.readdirSync(outbox).some((f) => fs.readFileSync(path.join(outbox, f), 'utf8').includes('sara@example.com')), 'invitation sent');
   assert.ok((await one('SELECT COUNT(*)::int n FROM section_deps d JOIN sections s ON s.id=d.section_id WHERE s.project_id=$1', [projectId])).n >= 2);
   for (const url of ['/', '/flow', '/sections/' + rows[0].id]) {
     const page = await html(url, member.cookie);
@@ -158,7 +220,7 @@ test('approval creates sections and dependencies that show in the work flow, exa
 test('daily quota stops further calls to the providers', async () => {
   const other = (await one("INSERT INTO projects(team_id,name) VALUES($1,'Second') RETURNING id", [teamId])).id;
   const cookie = leader.cookie + '; project=' + other;
-  for (let i = 0; i < 8; i++) await pool.query('INSERT INTO ai_usage(project_id,user_id,created_at) VALUES($1,$2,$3)', [other, 999, Date.now()]);
+  for (let i = 0; i < Number(process.env.AI_DAILY_PER_PROJECT); i++) await pool.query('INSERT INTO ai_usage(project_id,user_id,created_at) VALUES($1,$2,$3)', [other, 999, Date.now()]);
   const before = calls.length;
   assert.match(where(await send('/plan/start', { ...input(), project_id: other }, cookie)), /e=quota/);
   assert.strictEqual(calls.length, before);

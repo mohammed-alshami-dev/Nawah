@@ -3,6 +3,7 @@
 const GEMINI_MODEL = () => process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const GROQ_MODEL = () => process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 const TIMEOUT_MS = 45000;
+const RETRY_DELAY_MS = Number(process.env.AI_RETRY_DELAY_MS) || 2000;
 
 async function request(url, headers, body) {
   const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -53,7 +54,13 @@ async function generate(system, user, accept, fake) {
         if (result) return result;
         console.warn(`AI ${provider.name}: unusable reply (attempt ${attempt})`);
       } catch (error) {
-        if (!(error instanceof SyntaxError)) { console.warn(`AI ${provider.name} failed:`, error.message); break; }
+        // a 5xx is usually a short overload: wait a moment and try once more; anything else (quota, bad key) moves on
+        if (!(error instanceof SyntaxError)) {
+          console.warn(`AI ${provider.name} failed:`, error.message, `(attempt ${attempt})`);
+          if (!/^HTTP 5\d\d$/.test(error.message) || attempt === 2) break;
+          await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+          continue;
+        }
         console.warn(`AI ${provider.name}: invalid JSON (attempt ${attempt})`);
       }
     }

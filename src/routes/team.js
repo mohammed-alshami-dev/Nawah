@@ -58,7 +58,7 @@ router.get('/team', needLogin, async (req, res) => {
 });
 
 // creates the account with a temporary password; it is removed again if the email cannot be sent
-async function inviteOne(req, team, email) {
+async function inviteOne(req, team, email, name = '') {
   const existing = await db.prepare('SELECT id,active FROM users WHERE lower(email)=?').get(email);
   if (existing && (await membership(team.id, existing.id))) return 'member';
   if (existing && !existing.active) return 'blocked';
@@ -75,7 +75,7 @@ async function inviteOne(req, team, email) {
   const password = A.tempPassword();
   const userId = await db.tx(async (tx) => {
     const user = await tx.prepare(`INSERT INTO users(username,name,pass_hash,role,active,email,must_change_password,temp_expires_at,invited_team_id)
-      VALUES(?,?,?,'member',1,?,1,?,?) RETURNING id`).get(A.newUsername(email), email.split('@')[0].slice(0, 80), await bcrypt.hash(password, 10), email, Date.now() + A.TEMP_PASSWORD_DAYS * 864e5, team.id);
+      VALUES(?,?,?,'member',1,?,1,?,?) RETURNING id`).get(A.newUsername(email), (A.cleanLabel(name) || email.split('@')[0]).slice(0, 80), await bcrypt.hash(password, 10), email, Date.now() + A.TEMP_PASSWORD_DAYS * 864e5, team.id);
     await tx.prepare('INSERT INTO team_members(team_id,user_id) VALUES(?,?)').run(team.id, user.id);
     return user.id;
   });
@@ -147,4 +147,5 @@ router.post('/team/:teamId/invites/:userId/cancel', needLogin, needCsrf, async (
   res.redirect('/team');
 });
 
+router.inviteOne = inviteOne; // the planning assistant invites the members it plans for
 module.exports = router;
