@@ -69,6 +69,28 @@ rows:[["Database · Ahmad","Done"],["API · Mohammad","In progress"],["UI · Sar
 qT:"Frequently asked questions",qa:[["Who is it for?","Students working on a graduation project with their team."],["Must the whole team join?","Yes, the student joins with the team, and members are verified before work starts."],["What does the AI do?","It helps estimate feasibility, time, workflow and requirements. These are estimates to support the team's decision."],["Can the team see my tasks?","Each member controls their own tasks and can show them to the rest of the team."]]}};
 for(const k in X)Object.assign(T[k],X[k]);
 Object.assign(T.ar,{brand:"تندرو هب",signin:"دخول",bandBtn:"أنشئ حساب فريقك",rcta:"للحصول على خطة لفكرتك أنت، أنشئ حساب فريقك واستخدم مساعد التخطيط."});
+Object.assign(T.ar,{cta1:"قيّم فكرتك",heroBtn:"قيّم فكرتك مجانًا",heroNote:"اكتب فكرتك واحصل على نسخة مصغّرة من خطتها خلال ثوانٍ.",bandBtn:"قيّم فكرتك الآن",
+iT:"قيّم فكرة مشروعك الآن",iS:"أخبرنا عن مشروعك ونعرض لك نسخة مصغّرة من خطته. إن أعجبتك، اطلب فتح مسارك الكامل.",
+fTitle:"اسم الفكرة",fDesc:"صف الفكرة: ما المشكلة، ومن المستخدمون، وما أهم الوظائف؟",fWeeks:"كم أسبوعًا لديكم حتى التسليم؟",fSize:"عدد أعضاء الفريق",fSpec:"تخصصات الفريق (اختر ما ينطبق)",fTech:"تقنيات تعرفونها أو ترغبون بها (اختياري)",
+fNote:"إنشاء الحساب متاح فقط بعد تقييم فكرتك. يُرسل ما تكتبه إلى خدمة ذكاء اصطناعي خارجية. في الخطط المجانية قد يراجع موظفو المزوّد النصوص، فلا تكتب أسماء أو بيانات شخصية أو أسرارًا.",fConsent:"فهمت وأوافق",fGo:"قيّم فكرتي",wait:"لحظة…",
+pTag:"نسخة مصغّرة",pPhases:"مراحل المشروع",pFirst:"أولى المهام",weeks:"أسبوعًا",tasksWord:"المهام",days:"أيام",
+feas:{feasible:"قابلة للتنفيذ",needs_scope:"تحتاج إلى تضييق النطاق",hard:"صعبة بالمدة والفريق الحاليين"},
+lockedLine:"مهام أخرى عددها {n}، وارتباطات بين المهام عددها {l}، مع توزيع الأدوار، تظهر في مسارك الكامل:",
+rT:"هل أعجبتك الخطة؟",rS:"أنشئ حسابك الآن: تجد فريقك ومشروعك والخطة الكاملة جاهزة للمراجعة، ثم تدعو زملاءك.",rName:"اسمك",rEmail:"بريدك الإلكتروني",rSpec:"تخصصك",rPick:"اختر تخصصك",rPhone:"رقم واتساب (اختياري)",rUni:"الجامعة (اختياري)",
+rConsent:"أوافق على أن تراجع الإدارة بياناتي وتراسلني على بريدي",rGo:"أنشئ حسابي وافتح الخطة كاملة",rDone:"وصلنا طلبك. سنراجعه ونرسل لك بريدًا فيه بيانات الدخول عند قبوله.",
+specs:{frontend:"واجهات أمامية",backend:"خلفية",mobile:"تطبيقات جوال",database:"قواعد بيانات",design:"تصميم",analysis:"تحليل وتوثيق",ai:"ذكاء اصطناعي",other:"آخر"},
+e_input:"راجع الحقول: الوصف 30 حرفًا على الأقل، ولا بد من الموافقة.",e_quota:"بلغ التقييم المجاني حدّه لهذا اليوم. حاول غدًا.",e_busy:"الخدمة مشغولة الآن. حاول بعد قليل.",e_closed:"التقييم غير متاح حاليًا.",e_net:"تعذّر الاتصال. تحقق من الإنترنت وحاول مجددًا."});
+Object.assign(T.en,{cta1:"Assess your idea",heroBtn:"Assess your idea for free",heroNote:"Describe your idea and get a mini preview of its plan in seconds.",bandBtn:"Assess your idea now",
+iT:"Assess your project idea now",iS:"Tell us about your project and we show a mini preview of its plan. If you like it, request your full workflow.",
+fTitle:"Idea name",fDesc:"Describe it: what problem, which users, and the main features?",fWeeks:"How many weeks until the deadline?",fSize:"Team size",fSpec:"Team specialities (pick what applies)",fTech:"Technologies you know or want (optional)",
+fNote:"You can create an account only after your idea is assessed. What you write is sent to an external AI service. On free plans the provider's staff may review the text, so do not include names, personal data or secrets.",fConsent:"I understand and agree",fGo:"Assess my idea",wait:"One moment…",
+pTag:"Mini preview",pPhases:"Project phases",pFirst:"First tasks",weeks:"weeks",tasksWord:"Tasks",days:"days",
+feas:{feasible:"Feasible",needs_scope:"Needs a narrower scope",hard:"Hard with this time and team"},
+lockedLine:"Plus {n} more tasks and {l} links between them, with roles assigned, in your full workflow:",
+rT:"Like the plan?",rS:"Create your account now: your team, project and the full plan are ready to review, then invite your teammates.",rName:"Your name",rEmail:"Your email",rSpec:"Your speciality",rPick:"Choose your speciality",rPhone:"WhatsApp number (optional)",rUni:"University (optional)",
+rConsent:"I agree that the team reviews my details and emails me",rGo:"Create my account and open the full plan",rDone:"We got your request. We will review it and email your sign-in details once it is approved.",
+specs:{frontend:"Frontend",backend:"Backend",mobile:"Mobile apps",database:"Databases",design:"Design",analysis:"Analysis & docs",ai:"AI",other:"Other"},
+e_input:"Check the fields: the description needs 30 characters and you must agree.",e_quota:"The free assessment limit for today has been reached. Try tomorrow.",e_busy:"The service is busy. Try again shortly.",e_closed:"Assessment is not available right now.",e_net:"Connection failed. Check your internet and try again."});
 Object.assign(T.en,{brand:"Tendro Hub",signin:"Sign in",bandBtn:"Create your team account",rcta:"For a plan based on your own idea, create your team account and use the planning assistant."});
 let L="ar";
 L=document.documentElement.lang==="en"?"en":"ar"; // the server sets it from the same cookie the platform uses
@@ -133,16 +155,52 @@ function extras(){
   $("msgs").innerHTML=d.msgs.map(m=>`<div class="msg">${m}</div>`).join("");
   $("rows").innerHTML=d.rows.map(r=>`<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("");
   $("qa").innerHTML=d.qa.map(q=>`<details><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join("");
+  buildSpecs();if(lastPreview)showPreview(lastPreview);
 }
-function assess(){
-  const v=$("ideaIn").value.trim(),h=$("hint");
-  h.classList.toggle("err",!v);h.dataset.i=v?"hint":"empty";h.textContent=T[L][h.dataset.i];
-  if(!v){$("result").hidden=true;$("ideaIn").focus();return}
-  $("rTitle").textContent=v;$("result").hidden=false;
-  $("result").scrollIntoView({block:"nearest"});
+const SPEC_KEYS=["frontend","backend","mobile","database","design","analysis","ai","other"];
+let assessTitle="",lastPreview=null,sending=false;
+const say=(id,t,good)=>{const n=$(id);n.textContent=t||"";n.classList.toggle("good",!!good)};
+function buildSpecs(){
+  const box=$("specs"),keep=new Set([...box.querySelectorAll("input:checked")].map(i=>i.value));
+  box.textContent="";
+  SPEC_KEYS.forEach(k=>{const l=document.createElement("label"),i=document.createElement("input"),s=document.createElement("span");
+    l.className="chipcheck";i.type="checkbox";i.name="specialties";i.value=k;i.checked=keep.has(k);s.textContent=T[L].specs[k];l.append(i,s);box.append(l)});
 }
-$("idea").onsubmit=e=>{e.preventDefault();assess()};
-document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{$("ideaIn").value=c.textContent;assess()});
+function item(list,text,extra){const li=document.createElement("li");li.textContent=text;if(extra){const s=document.createElement("small");s.textContent=extra;li.append(s)}list.append(li)}
+function showPreview(p){
+  lastPreview=p;const d=T[L];
+  $("preview").hidden=false;
+  $("pTitle").textContent=assessTitle;
+  $("pFeas").textContent=d.feas[p.feasibility]||"";$("pFeas").className="pill "+(p.feasibility==="feasible"?"done":"review");
+  $("pWeeks").textContent=p.weeks+" "+d.weeks;
+  $("pCount").textContent=d.tasksWord+": "+p.total;
+  $("pSummary").textContent=p.summary;
+  const ph=$("pPhaseList"),tk=$("pTasks"),lk=$("pLocked");
+  ph.textContent="";tk.textContent="";lk.textContent="";
+  p.phases.forEach(n=>item(ph,n));
+  p.tasks.forEach(t=>item(tk,t.title,t.days+" "+d.days));
+  if(p.locked>0){
+    const head=document.createElement("p");head.textContent=d.lockedLine.replace("{n}",p.locked).replace("{l}",p.links);lk.append(head);
+    for(let i=0;i<Math.min(p.locked,3);i++){const bar=document.createElement("div");bar.className="lockbar";lk.append(bar)}
+  }
+}
+async function post(url,form){
+  const res=await fetch(url,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams(new FormData(form))});
+  let data={};try{data=await res.json()}catch(e){}
+  return {ok:res.ok,data};
+}
+async function submit(form,url,btnId,msgId,label,done){
+  if(sending)return;
+  if(!form.reportValidity())return;
+  const btn=$(btnId);sending=true;btn.disabled=true;btn.textContent=T[L].wait;say(msgId,"");
+  try{
+    const {ok,data}=await post(url,form);
+    if(ok)done(data);else say(msgId,T[L]["e_"+(data.error||"net")]||T[L].e_net);
+  }catch(e){say(msgId,T[L].e_net)}
+  finally{sending=false;btn.disabled=false;btn.textContent=T[L][label]}
+}
+$("assessForm").onsubmit=e=>{e.preventDefault();const f=e.target;
+  submit(f,"/api/assess","assessBtn","assessMsg","fGo",data=>{assessTitle=f.elements.title.value.trim();showPreview(data.preview);$("preview").scrollIntoView({behavior:"smooth",block:"start"})})};
 document.getElementById("lang").onclick=()=>{L=L==="ar"?"en":"ar";apply();extras();render();runEl.textContent=T[L].runT};
 const root=document.documentElement,themeBtn=document.getElementById("theme");
 function setTheme(t){

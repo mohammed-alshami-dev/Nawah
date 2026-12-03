@@ -118,6 +118,13 @@ CREATE TABLE IF NOT EXISTS plan_drafts(project_id INTEGER PRIMARY KEY REFERENCES
   input TEXT NOT NULL, questions TEXT, plan TEXT, updated_at BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS ai_usage(id SERIAL PRIMARY KEY, project_id INTEGER NOT NULL, user_id INTEGER NOT NULL, created_at BIGINT NOT NULL);
 CREATE INDEX IF NOT EXISTS ai_usage_time ON ai_usage(created_at);
+-- landing page: anonymous idea assessments and the join requests that follow (the owner approves each one)
+CREATE TABLE IF NOT EXISTS leads(id SERIAL PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL, ip_hash TEXT NOT NULL, input TEXT NOT NULL, plan TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'assessed', name TEXT, email TEXT, phone TEXT, university TEXT, specialty TEXT,
+  created_at BIGINT NOT NULL, requested_at BIGINT, decided_at BIGINT, user_id INTEGER);
+CREATE INDEX IF NOT EXISTS leads_ip ON leads(ip_hash, created_at);
+CREATE INDEX IF NOT EXISTS leads_status ON leads(status, requested_at);
+ALTER TABLE pending_signups ADD COLUMN IF NOT EXISTS lead_id INTEGER;
 `);
 }
 

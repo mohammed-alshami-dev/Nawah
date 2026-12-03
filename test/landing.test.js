@@ -23,7 +23,9 @@ test('visitors see the landing page; it links to sign-up and sign-in and obeys t
   const res = await get('/');
   assert.strictEqual(res.status, 200);
   const html = await res.text();
-  assert.match(html, /href="\/register"/); assert.match(html, /href="\/login"/);
+  assert.match(html, /href="#idea"/); assert.match(html, /href="\/login"/);
+  // the "create account" link only works after an assessment: the server checks, not the page
+  assert.strictEqual((await get('/register')).status, 403);
   // the platform's CSP allows no inline styles or scripts and no external assets
   assert.ok(!/ style="|<style|<script>| on\w+="/.test(html), 'inline code would be blocked');
   assert.ok(!/(href|src)="https?:/.test(html), 'external asset');

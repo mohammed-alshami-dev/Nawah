@@ -1,9 +1,9 @@
-const CACHE_NAME = 'tendro-shell-v11';
+const CACHE_NAME = 'tendro-shell-v12';
 const SHELL_FILES = [
   '/static/offline.html',
   '/static/offline.css',
   '/static/tendro-hub.svg',
-  '/static/style.css?v=19',
+  '/static/style.css?v=20',
   '/static/app.js?v=15',
   '/theme.css'
 ];

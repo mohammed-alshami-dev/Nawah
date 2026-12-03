@@ -49,7 +49,7 @@ function page(req, title, body) {
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(req.csrf)}"><button type="submit">${text(req, 'خروج')}</button></form></div></details>` : '';
   const brandName = ar ? 'تندرو هب' : 'TENDRO HUB';
   return `<!doctype html><html lang="${lang}" dir="${ar ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(text(req, title))} — ${brandName}</title><link rel="stylesheet" href="/static/style.css?v=19"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=15" defer></script></head><body>
+<title>${esc(text(req, title))} — ${brandName}</title><link rel="stylesheet" href="/static/style.css?v=20"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=15" defer></script></head><body>
 <header class="topbar"><a class="brand" href="/" aria-label="${brandName}"><img class="brand-logo" src="/static/tendro-hub.svg" alt=""><span>${brandName}</span></a>${links}<div class="tools">${bell}${themeBtn}${langLink}${userMenu}</div></header><div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div><main>${body}</main></body></html>`;
 }
 const csrfField = (req) => `<input type="hidden" name="_csrf" value="${esc(req.csrf)}">`;

@@ -9,6 +9,7 @@ const { invalidateUsers } = require('../repo');
 const A = require('../accounts');
 const M = require('../mail');
 const { esc, page, csrfField } = require('../views');
+const { leadFor } = require('./leads');
 
 const router = express.Router();
 const CODE_TTL = 15 * 60e3, RESEND_WAIT = 60e3, MAX_CODE_TRIES = 5, MAILS_PER_ADDRESS_PER_HOUR = 5;
@@ -21,16 +22,21 @@ const REGISTER_ERRORS = {
   short: 'كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا.', match: 'كلمتا المرور غير متطابقتين.',
   slow: 'محاولات كثيرة. حاول لاحقًا.', mail: 'تعذّر إرسال رسالة التأكيد. حاول لاحقًا.',
 };
-router.get('/register', (req, res) => {
+// No account without an idea: the visitor must first present it to the AI assessment on the landing page.
+const needIdea = (req, res) => res.status(403).send(card(req, 'قيّم فكرتك أولًا', 'لا يمكن إنشاء حساب قبل عرض فكرة مشروعك على التقييم. التقييم مجاني ويستغرق ثوانٍ، وبعده يمكنك إنشاء حسابك مباشرة.',
+  `<p><a class="btn auth-submit" href="/welcome#idea">${text(req, 'قيّم فكرتك الآن')}</a></p><p class="auth-switch">${text(req, 'لديك حساب؟')} <a href="/login">${text(req, 'تسجيل الدخول')}</a></p>`));
+router.get('/register', async (req, res) => {
   if (req.user) return res.redirect('/');
+  const lead = await leadFor(req);
+  if (!lead) return needIdea(req, res);
   if (!M.mailReady()) return res.status(503).send(card(req, 'إنشاء حساب', 'التسجيل غير متاح حاليًا.', `<p><a class="link" href="/login">${text(req, 'تسجيل الدخول')}</a></p>`));
-  res.send(card(req, 'إنشاء حساب', 'تنشئ حسابك وفريقك، ثم تدعو زملاءك.', `${A.alertBox(req, REGISTER_ERRORS[req.query.e])}
+  res.set('Cache-Control', 'no-store').send(card(req, 'إنشاء حساب', 'تنشئ حسابك وفريقك، ثم تدعو زملاءك.', `${A.alertBox(req, REGISTER_ERRORS[req.query.e])}
   <form class="auth-form" method="post" action="/register" data-loading-label="${text(req, 'جارٍ إرسال رمز التأكيد...')}">
   ${A.field(req, 'الاسم الكامل', 'name="name" maxlength="80" required autocomplete="name"')}
   ${A.field(req, 'البريد الإلكتروني', 'type="email" name="email" maxlength="254" required autocomplete="email" dir="ltr"')}
   ${A.specialtySelect(req)}
   ${A.field(req, 'اسم الفريق', 'name="team" maxlength="80" required')}
-  ${A.field(req, 'فكرة مشروع التخرج (عنوان مختصر)', 'name="project" maxlength="120" required')}
+  <p class="hint">${text(req, 'فكرتك:')} <b>${esc(JSON.parse(lead.input).title)}</b><br>${text(req, 'ستجد خطتها الكاملة جاهزة للمراجعة بعد تأكيد بريدك.')}</p>
   ${A.passwordField(req, 'new-password', 'new', 'كلمة السر')}
   ${A.passwordField(req, 'confirm-password', 'confirm', 'تأكيد كلمة السر', { match: true })}
   <p class="mut password-hint">${text(req, 'إنشاء كلمة مرور قوية')}</p>
@@ -39,10 +45,12 @@ router.get('/register', (req, res) => {
 });
 
 router.post('/register', A.sameSite, async (req, res) => {
+  const lead = await leadFor(req);
+  if (!lead) return needIdea(req, res);
   if (!M.mailReady()) return res.redirect('/register');
   const fail = (code) => res.redirect('/register?e=' + code);
   if (!A.allow('register:' + req.ip, 10, 3600e3)) return fail('slow');
-  const name = A.cleanLabel(req.body.name), team = A.cleanLabel(req.body.team), project = A.cleanLabel(req.body.project, 120);
+  const name = A.cleanLabel(req.body.name), team = A.cleanLabel(req.body.team), project = JSON.parse(lead.input).title;
   const specialty = Object.hasOwn(A.SPECIALTIES, req.body.specialty) ? req.body.specialty : '';
   if (!name || !team || !project || !specialty) return fail('invalid');
   const email = A.normalizeEmail(req.body.email);
@@ -59,8 +67,8 @@ router.post('/register', A.sameSite, async (req, res) => {
   // An address that already has an account gets the same screen (so nobody can probe who is registered); only the email differs.
   const taken = Boolean(await db.prepare('SELECT 1 AS ok FROM users WHERE lower(email)=?').get(email));
   const token = crypto.randomBytes(24).toString('hex'), code = A.newCode();
-  await db.prepare(`INSERT INTO pending_signups(token_hash,email,name,specialty,team_name,project_name,pass_hash,code_hash,expires_at,last_sent_at,created_at,sends,attempts,taken)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,1,0,?)`).run(A.sha256(token), email, name, specialty, team, project, await bcrypt.hash(password, 10), A.sha256(token + code), now + CODE_TTL, now, now, taken ? 1 : 0);
+  await db.prepare(`INSERT INTO pending_signups(token_hash,email,name,specialty,team_name,project_name,pass_hash,code_hash,expires_at,last_sent_at,created_at,sends,attempts,taken,lead_id)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,1,0,?,?)`).run(A.sha256(token), email, name, specialty, team, project, await bcrypt.hash(password, 10), A.sha256(token + code), now + CODE_TTL, now, now, taken ? 1 : 0, lead.id);
   const sent = await M.sendMail(taken ? M.existsMail(email) : M.codeMail(email, name, code));
   if (!sent) {
     await db.prepare('DELETE FROM pending_signups WHERE token_hash=?').run(A.sha256(token));
@@ -109,9 +117,18 @@ router.post('/verify', A.sameSite, async (req, res) => {
       if (!(await tx.prepare('DELETE FROM pending_signups WHERE token_hash=?').run(pending.token_hash)).changes) return null;
       const user = await tx.prepare(`INSERT INTO users(username,name,pass_hash,role,active,email,email_verified_at,specialty)
         VALUES(?,?,?,'member',1,?,?,?) RETURNING id`).get(A.newUsername(pending.email), pending.name, pending.pass_hash, pending.email, new Date().toISOString(), pending.specialty);
+      // one assessment opens one account: lock it, and stop if it was used meanwhile
+      const lead = pending.lead_id ? await tx.prepare("SELECT * FROM leads WHERE id=? AND status='assessed' FOR UPDATE").get(pending.lead_id) : null;
+      if (!lead) throw new Error('assessment missing or already used');
       const team = await tx.prepare('INSERT INTO teams(name) VALUES(?) RETURNING id').get(pending.team_name);
       await tx.prepare("INSERT INTO team_members(team_id,user_id,role) VALUES(?,?,'leader')").run(team.id, user.id);
-      await tx.prepare('INSERT INTO projects(team_id,name) VALUES(?,?)').run(team.id, pending.project_name);
+      const project = await tx.prepare('INSERT INTO projects(team_id,name) VALUES(?,?) RETURNING id').get(team.id, pending.project_name);
+      // the full plan waits on /plan: the speciality slots were placeholders, so nobody owns a task yet
+      const input = JSON.parse(lead.input), plan = JSON.parse(lead.plan);
+      plan.tasks.forEach((t) => { t.owner = null; });
+      await tx.prepare('INSERT INTO plan_drafts(project_id,input,questions,plan,updated_at) VALUES(?,?,NULL,?,?)')
+        .run(project.id, JSON.stringify({ title: input.title, description: input.description, weeks: input.weeks, tech: input.tech }), JSON.stringify(plan), Date.now());
+      await tx.prepare("UPDATE leads SET status='used',user_id=?,decided_at=? WHERE id=?").run(user.id, Date.now(), lead.id);
       await tx.prepare('DELETE FROM pending_signups WHERE email=?').run(pending.email);
       return user.id;
     });
@@ -119,7 +136,8 @@ router.post('/verify', A.sameSite, async (req, res) => {
   if (!userId) return res.redirect('/login');
   invalidateUsers();
   await A.startSession(res, userId);
-  res.redirect('/team?created=1');
+  res.append('Set-Cookie', 'lead=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+  res.redirect('/plan?created=1');
 });
 
 router.post('/verify/resend', A.sameSite, async (req, res) => {

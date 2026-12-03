@@ -28,6 +28,15 @@ const csrfOf = async (cookie, url) => (await (await get(url, cookie)).text()).ma
 const count = async (sql, params) => (await pool.query(sql, params)).rows[0].n;
 const login = (identifier, password) => send('/login', { identifier, password });
 
+// a sign-up pass, as the landing-page assessment hands out (an assessed idea with its plan)
+const plan = { feasibility: 'feasible', summary: 's', weeks: 10, requirements: [], risks: [], phases: ['A', 'B'],
+  tasks: [1, 2, 3, 4].map((n) => ({ title: 'Plan task ' + n, description: '', phase: 1, owner: -1, days: 3, deps: n > 1 ? [{ on: n - 2, type: 'mandatory' }] : [] })) };
+async function pass() {
+  const token = require('crypto').randomBytes(24).toString('hex');
+  await pool.query("INSERT INTO leads(token_hash,ip_hash,input,plan,status,created_at) VALUES(encode(sha256($1::bytea),'hex'),'t',$2,$3,'assessed',$4)",
+    [token, JSON.stringify({ title: 'منصة مواعيد', description: 'x'.repeat(40), weeks: 10, tech: '', size: 2, specialties: [], lang: 'ar' }), JSON.stringify(plan), Date.now()]);
+  return 'lead=' + token;
+}
 const form = (o = {}) => ({ name: 'ريم', email: 'Reem@Example.com', specialty: 'backend', team: 'فريق النجوم', project: 'منصة مواعيد', new: 'sup3r-secret', confirm: 'sup3r-secret', ...o });
 let leader, leaderCsrf, teamId, invitePassword;
 
@@ -38,18 +47,32 @@ test('the login page no longer lists members', async () => {
   assert.match(html, /href="\/register"/);
 });
 
+test('no idea, no account: sign-up needs an assessed idea', async () => {
+  for (const cookie of ['', 'lead=' + 'a'.repeat(48), 'lead=../../etc']) {
+    const page = await fetch(base + '/register', { headers: { cookie } });
+    assert.strictEqual(page.status, 403);
+    assert.match(await page.text(), /href="\/welcome#idea"/);
+    assert.strictEqual((await send('/register', form(), cookie)).status, 403);
+  }
+  const old = await pass();
+  await pool.query("UPDATE leads SET created_at=1 WHERE token_hash=encode(sha256($1::bytea),'hex')", [old.slice(5)]);
+  assert.strictEqual((await fetch(base + '/register', { headers: { cookie: old } })).status, 403, 'an old assessment has expired');
+  assert.strictEqual(mails('reem@example.com').length, 0);
+});
+
 test('sign-up form validation and cross-site posts', async () => {
   for (const [bad, code] of [[{ email: 'nope' }, 'email'], [{ new: 'short', confirm: 'short' }, 'short'], [{ confirm: 'different-one' }, 'match'],
     [{ specialty: 'hacker' }, 'invalid'], [{ team: 'visit http://evil.test' }, 'invalid'], [{ name: '' }, 'invalid']]) {
-    assert.match(where(await send('/register', form(bad))), new RegExp('e=' + code), JSON.stringify(bad));
+    assert.match(where(await send('/register', form(bad), await pass())), new RegExp('e=' + code), JSON.stringify(bad));
   }
-  assert.strictEqual((await send('/register', form(), null, { 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.strictEqual((await send('/register', form(), await pass(), { 'sec-fetch-site': 'cross-site' })).status, 403);
   assert.strictEqual(mails('reem@example.com').length, 0);
 });
 
 test('no account exists until the emailed code is entered; guesses are limited; the code is single-use', async () => {
   const before = await count('SELECT COUNT(*)::int n FROM users');
-  const r = await send('/register', form());
+  const lead = await pass();
+  const r = await send('/register', form(), lead);
   const token = where(r).match(/t=([a-f0-9]{48})/)[1];
   assert.strictEqual(await count('SELECT COUNT(*)::int n FROM users'), before);
   assert.notStrictEqual((await login('reem@example.com', 'sup3r-secret')).headers.get('location'), '/?welcome=1');
@@ -68,7 +91,11 @@ test('no account exists until the emailed code is entered; guesses are limited; 
   const fresh = lastMail('reem@example.com').text.match(/\b\d{6}\b/)[0];
 
   const ok = await send('/verify', { t: token, code: fresh });
-  assert.match(where(ok), /^\/team\?created=1/);
+  assert.match(where(ok), /^\/plan\?created=1/);
+  // the assessment is used up: the same browser cannot open a second account with it
+  assert.strictEqual((await fetch(base + '/register', { headers: { cookie: lead } })).status, 403);
+  // the idea's full plan is waiting for review
+  assert.match(await (await get('/plan', sid(ok))).text(), /Plan task 4/);
   leader = sid(ok);
   assert.ok(leader);
   assert.strictEqual(where(await send('/verify', { t: token, code: fresh })), '/register');
@@ -95,7 +122,7 @@ test('a new team sees nothing that belongs to other teams', async () => {
 
 test('signing up with a registered address looks identical and creates nothing', async () => {
   const before = await count('SELECT COUNT(*)::int n FROM users');
-  const r = await send('/register', form({ name: 'منتحل' }));
+  const r = await send('/register', form({ name: 'منتحل' }), await pass());
   const token = where(r).match(/t=([a-f0-9]{48})/)[1];
   assert.ok(!/\b\d{6}\b/.test(lastMail('reem@example.com').text));
   assert.match(where(await send('/verify', { t: token, code: '123456' })), /e=code/);

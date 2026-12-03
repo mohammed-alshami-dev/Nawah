@@ -177,3 +177,7 @@ input:focus,select:focus,textarea:focus,:root[data-theme="dark"] input:focus,:ro
 .plan-tasks{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:12px}.plan-task{border:1px solid var(--line-strong);border-radius:14px;padding:10px 14px}
 .plan-task label{margin:8px 0}.plan-task p{font-size:13px;margin:4px 0;overflow-wrap:anywhere}.plan-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.plan-meta{font-size:12px}
 @media(max-width:640px){.plan-boxes,.plan-fields{grid-template-columns:1fr}}
+/* ---- join requests (admin) ---- */
+.lead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}.lead p{margin:3px 0;overflow-wrap:anywhere}.lead-text{font-size:13px}
+.lead-actions{display:grid;gap:8px;justify-items:center}.lead-actions form{margin:0}
+@media(max-width:640px){.lead{grid-template-columns:1fr}.lead-actions{justify-items:start}}

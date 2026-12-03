@@ -97,6 +97,26 @@ test('interview: consent is required, personal details never leave the server', 
   assert.match(page, /Who are the users\?/); assert.strictEqual((page.match(/name="answer_/g) || []).length, 3);
 });
 
+test('a reply wrapped in extra text still parses; a malformed reply is retried once', async () => {
+  const { generate } = require('../src/ai');
+  const accept = (raw) => (raw && raw.ok ? raw : null);
+  reply = { gemini: 'Here is the plan:\n```json\n{"ok":true}\n```\nGood luck!', groq: null };
+  assert.deepStrictEqual(await generate('s', 'u', accept), { ok: true });
+  // first reply broken, second fine: one retry with the same provider, Groq is not needed
+  const before = calls.length;
+  let n = 0;
+  reply = { gemini: null, groq: null };
+  const real = global.fetch;
+  global.fetch = async (url, options) => {
+    if (!String(url).includes('generativelanguage')) return real(url, options);
+    calls.push({ who: 'gemini', url: String(url), body: options.body });
+    const text = ++n === 1 ? '{"ok":tr' : '{"ok":true}';
+    return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
+  };
+  try { assert.deepStrictEqual(await generate('s', 'u', accept), { ok: true }); } finally { global.fetch = real; }
+  assert.deepStrictEqual(calls.slice(before).map((c) => c.who), ['gemini', 'gemini']);
+});
+
 test('when Gemini fails Groq answers; when both fail the input is kept', async () => {
   reply = { gemini: 429, groq: 'not json at all' };
   assert.match(where(await send('/plan/generate', { _csrf: csrf, project_id: projectId, answer_0: 'patients' }, leader.cookie)), /e=busy/);

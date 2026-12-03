@@ -16,7 +16,7 @@ const PROVIDERS = [
       const data = await request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL())}:generateContent`,
         { 'x-goog-api-key': process.env.GEMINI_API_KEY }, // header, not the URL: URLs end up in logs
         { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.3 } });
-      return (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+      return (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
     } },
   { name: 'groq', key: () => process.env.GROQ_API_KEY,
     async call(system, user) {
@@ -30,22 +30,32 @@ const PROVIDERS = [
 const isFake = () => process.env.AI_DEV_FAKE === '1' && process.env.COOKIE_SECURE !== '1';
 const aiReady = () => isFake() || PROVIDERS.some((p) => p.key());
 
+// models sometimes wrap the object in fences or add a sentence around it: keep the outermost {...}
 function parseJson(text) {
   const clean = String(text).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  return JSON.parse(clean);
+  try { return JSON.parse(clean); } catch (error) {
+    const start = clean.indexOf('{'), end = clean.lastIndexOf('}');
+    if (start < 0 || end <= start) throw error;
+    return JSON.parse(clean.slice(start, end + 1));
+  }
 }
 
-// `accept` turns the raw object into a safe result, or returns null; a rejected reply moves on to the next provider
+// `accept` turns the raw object into a safe result, or returns null.
+// A malformed or unusable reply is retried once with the same provider (they are intermittent);
+// an HTTP error (quota, outage) moves straight on to the next provider.
 async function generate(system, user, accept, fake) {
   if (isFake()) return accept(fake());
   for (const provider of PROVIDERS) {
     if (!provider.key()) continue;
-    try {
-      const result = accept(parseJson(await provider.call(system, user)));
-      if (result) return result;
-      console.warn(`AI ${provider.name}: unusable reply`);
-    } catch (error) {
-      console.warn(`AI ${provider.name} failed:`, error instanceof SyntaxError ? 'invalid JSON' : error.message);
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const result = accept(parseJson(await provider.call(system, user)));
+        if (result) return result;
+        console.warn(`AI ${provider.name}: unusable reply (attempt ${attempt})`);
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) { console.warn(`AI ${provider.name} failed:`, error.message); break; }
+        console.warn(`AI ${provider.name}: invalid JSON (attempt ${attempt})`);
+      }
     }
   }
   return null;

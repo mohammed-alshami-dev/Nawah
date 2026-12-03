@@ -153,3 +153,23 @@ footer{padding:32px 0;color:var(--muted-fg);font-size:14px;text-align:center}
 #n-idea{left:15%;top:14%}#n-ver{left:50%;top:14%}#n-ai{left:85%;top:14%}#n-hub{left:50%;top:50%}#n-roles{left:15%;top:86%}#n-tasks{left:50%;top:86%}#n-deps{left:85%;top:86%}
 .rcta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;font-weight:600}
 @media(max-width:480px){.logo{font-size:16px;gap:6px}.logo img{width:28px;height:28px}.tools{gap:4px}.lang{padding:0 8px}.login-link{padding:0 4px;font-size:14px}}
+/* ---- idea assessment and join request ---- */
+.lead-card{max-width:760px;margin:0 auto;background:var(--card);border:2px solid var(--border);border-radius:18px;padding:24px}
+.lead-form{display:grid;gap:14px}.lead-form label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.lead-form input:not([type=checkbox]),.lead-form textarea,.lead-form select{width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit;font-weight:400}
+.lead-form input:focus,.lead-form textarea:focus,.lead-form select:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 18%,transparent)}
+.lead-form label.r{display:flex;align-items:center;gap:10px;font-weight:500}.lead-form label.r input{width:18px;height:18px;min-height:0;accent-color:var(--primary)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;opacity:0}
+.spec{border:0;margin:0;padding:0}.spec legend{font-weight:600;font-size:14px;margin-bottom:8px}.specs{display:flex;flex-wrap:wrap;gap:8px}
+.chipcheck{position:relative;display:inline-flex!important;flex-direction:row}.chipcheck input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.chipcheck span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1.5px solid var(--border);border-radius:99px;font-weight:500;font-size:14px;background:var(--bg)}
+.chipcheck input:checked+span{background:var(--primary);border-color:var(--primary);color:var(--on)}.chipcheck input:focus-visible+span{outline:3px solid var(--primary);outline-offset:2px}
+.form-msg{min-height:1.4em;margin:0;color:var(--accent);font-weight:600;font-size:14px}.form-msg.good{color:var(--done)}
+.form-ok{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:var(--muted);font-weight:600}
+#preview{margin-top:26px;padding-top:22px;border-top:1px solid var(--border)}#preview h3{margin:10px 0;overflow-wrap:anywhere}#preview h4{margin:18px 0 6px;font-size:14px;color:var(--muted-fg)}
+.pbadges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.plist{margin:0;padding-inline-start:22px;display:grid;gap:6px}.plist small{display:block;color:var(--muted-fg)}
+.plocked{margin-top:14px;padding:14px;border:1.5px dashed var(--border);border-radius:12px;background:var(--muted)}.plocked p{margin:0 0 10px;font-weight:600;font-size:14px}
+.lockbar{height:14px;margin-top:8px;border-radius:7px;background:var(--border)}.lockbar:nth-child(3){width:78%}.lockbar:nth-child(4){width:60%}
+#requestForm{margin-top:22px;padding-top:20px;border-top:1px solid var(--border)}#requestForm h3{margin:0}#requestForm .sub{margin:0}
+@media(max-width:640px){.row2{grid-template-columns:1fr}.lead-card{padding:16px}}
+.pcta{margin-top:22px;padding-top:20px;border-top:1px solid var(--border);display:grid;gap:10px;justify-items:start}.pcta h3,.pcta p{margin:0}

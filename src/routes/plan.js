@@ -108,7 +108,7 @@ router.get('/plan', needLogin, async (req, res) => {
   else if (draft?.questions) inner = questionsForm(req, project, draft);
   else inner = interviewForm(req, project, draft?.input);
   res.set('Cache-Control', 'no-store').send(page(req, 'مساعد التخطيط', `<section class="card plan-page"><h1>${text(req, 'مساعد التخطيط')}</h1><p class="mut">${esc(project.name)}</p>
-    ${isFake() ? `<p class="form-alert">${text(req, 'وضع المعاينة: الردود تجريبية ثابتة وليست من ذكاء اصطناعي.')}</p>` : ''}${alertBox(req, ERRORS[req.query.e])}${inner}</section>`));
+    ${isFake() ? `<p class="form-alert">${text(req, 'وضع المعاينة: الردود تجريبية ثابتة وليست من ذكاء اصطناعي.')}</p>` : ''}${req.query.created ? `<p class="form-success" role="status">${text(req, 'تم إنشاء حسابك وفريقك. هذه خطة فكرتك كاملة: راجعها ثم اعتمدها، وبعدها ادعُ زملاءك من «فريقي».')}</p>` : ''}${alertBox(req, ERRORS[req.query.e])}${inner}</section>`));
 });
 
 // runs one provider call under the lock and the daily quota; returns an error code or null

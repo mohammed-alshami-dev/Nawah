@@ -6,8 +6,8 @@
 <title>Tendro Hub — تندرو هب</title>
 <meta name="description" content="من فكرة مشروع التخرج إلى خطة عمل واضحة لفريقك. From graduation idea to a clear team workflow.">
 <link rel="icon" href="/static/tendro-hub.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/landing.css?v=1">
-<script src="/static/landing.js?v=1" defer></script>
+<link rel="stylesheet" href="/static/landing.css?v=2">
+<script src="/static/landing.js?v=2" defer></script>
 </head>
 <body>
 <header><div class="wrap nav">
@@ -22,7 +22,7 @@
     </button>
     <button class="lang" id="lang" type="button" aria-label="Switch language">EN</button>
     <a class="login-link" href="/login" data-i="signin"></a>
-    <a class="btn btn-accent" href="/register" data-i="cta1"></a>
+    <a class="btn btn-accent" href="#idea" data-i="cta1"></a>
   </div>
 </div></header>
 
@@ -32,12 +32,8 @@
     <span class="eyebrow" data-i="eyebrow"></span>
     <h1 data-i="h1"></h1>
     <p class="lead" data-i="lead"></p>
-    <form class="idea" id="idea" novalidate>
-      <input id="ideaIn" maxlength="120" data-ph="ph" data-al="phAl">
-      <button class="btn btn-accent" type="submit" data-i="tryBtn"></button>
-    </form>
-    <p class="hint" id="hint" data-i="hint" aria-live="polite"></p>
-    <div class="chips"><button type="button" class="chip" data-i="ex1"></button><button type="button" class="chip" data-i="ex2"></button></div>
+    <div class="cta"><a class="btn btn-accent" href="#idea" data-i="heroBtn"></a><a class="btn btn-ghost" href="#how" data-i="cta3"></a></div>
+    <p class="hint" data-i="heroNote"></p>
   </div>
   <div class="board" role="img" aria-label="Task board preview" data-al="boardAl">
     <div class="board-top"><span data-i="bTitle"></span><span data-i="bProg"></span></div>
@@ -56,16 +52,36 @@
   </div>
 </div>
 
-<div class="wrap"><div class="result" id="result" hidden aria-live="polite">
-  <span class="tag" data-i="demoTag"></span>
-  <h3 id="rTitle" dir="auto"></h3>
-  <div class="rgrid">
-    <div class="rbox"><b data-i="r1"></b><span data-i="r1v"></span></div>
-    <div class="rbox"><b data-i="r2"></b><span data-i="r2v"></span></div>
-    <div class="rbox"><b data-i="r3"></b><span data-i="r3v"></span></div>
+<section id="idea"><div class="wrap">
+  <h2 class="center" data-i="iT"></h2><p class="sub center" data-i="iS"></p>
+  <div class="lead-card">
+    <form id="assessForm" class="lead-form" novalidate>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label><span data-i="fTitle"></span><input name="title" maxlength="80" required></label>
+      <label><span data-i="fDesc"></span><textarea name="description" rows="5" minlength="30" maxlength="2000" required></textarea></label>
+      <div class="row2">
+        <label><span data-i="fWeeks"></span><input type="number" name="weeks" min="2" max="60" required></label>
+        <label><span data-i="fSize"></span><select name="size"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      </div>
+      <fieldset class="spec"><legend data-i="fSpec"></legend><div id="specs" class="specs"></div></fieldset>
+      <label><span data-i="fTech"></span><input name="tech" maxlength="300"></label>
+      <p class="hint" data-i="fNote"></p>
+      <label class="r"><input type="checkbox" name="consent" value="1" required><span data-i="fConsent"></span></label>
+      <p class="form-msg" id="assessMsg" role="alert"></p>
+      <button class="btn btn-accent" type="submit" id="assessBtn" data-i="fGo"></button>
+    </form>
+    <div id="preview" hidden>
+      <span class="tag" data-i="pTag"></span>
+      <h3 id="pTitle"></h3>
+      <div class="pbadges"><span class="pill" id="pFeas"></span><span class="pill todo" id="pWeeks"></span><span class="pill todo" id="pCount"></span></div>
+      <p id="pSummary"></p>
+      <h4 data-i="pPhases"></h4><ol id="pPhaseList" class="plist"></ol>
+      <h4 data-i="pFirst"></h4><ul id="pTasks" class="plist"></ul>
+      <div class="plocked" id="pLocked"></div>
+      <div class="pcta"><h3 data-i="rT"></h3><p data-i="rS"></p><a class="btn btn-accent" href="/register" data-i="rGo"></a></div>
+    </div>
   </div>
-  <p class="rcta"><span data-i="rcta"></span> <a class="btn btn-accent" href="/register" data-i="bandBtn"></a></p>
-</div></div>
+</div></section>
 
 <section id="live"><div class="wrap">
   <h2 class="center" data-i="wT"></h2><p class="sub center" data-i="wS"></p>
@@ -142,7 +158,7 @@
 
 <section id="join"><div class="wrap"><div class="band">
   <h2 data-i="bandT"></h2><p data-i="bandP"></p>
-  <a class="btn btn-accent" href="/register" data-i="bandBtn"></a>
+  <a class="btn btn-accent" href="#idea" data-i="bandBtn"></a>
 </div></div></section>
 </main>
 <footer><div class="wrap">© 2026 Tendro Hub · <span data-i="foot"></span></div></footer>
