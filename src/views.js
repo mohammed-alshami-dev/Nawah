@@ -47,10 +47,10 @@ function page(req, title, body) {
   const userMenu = req.user ? `<details class="usermenu"><summary aria-label="${ar ? 'قائمة الحساب' : 'Account menu'}">${chip(req.user, lang)}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
       <div class="menu"><a href="/password"${path === '/password' ? ' aria-current="page"' : ''}>${text(req, 'كلمة السر')}</a>
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(req.csrf)}"><button type="submit">${text(req, 'خروج')}</button></form></div></details>` : '';
-  const brandName = ar ? 'تندرو هب' : 'TENDRO HUB';
+  const brandName = ar ? 'نواة' : 'Nawah';
   return `<!doctype html><html lang="${lang}" dir="${ar ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(text(req, title))} — ${brandName}</title><link rel="stylesheet" href="/static/style.css?v=21"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=15" defer></script></head><body>
-<header class="topbar"><a class="brand" href="/" aria-label="${brandName}"><img class="brand-logo" src="/static/tendro-hub.svg" alt=""><span>${brandName}</span></a>${links}<div class="tools">${bell}${themeBtn}${langLink}${userMenu}</div></header><div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div><main>${body}</main></body></html>`;
+<title>${esc(text(req, title))} — ${brandName}</title><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="stylesheet" href="/static/style.css?v=23"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=15" defer></script></head><body>
+<header class="topbar"><a class="brand" href="/" aria-label="${brandName}"><img class="brand-logo on-light" src="/static/nawah-mark.png" alt="" width="38" height="36"><img class="brand-logo on-dark" src="/static/nawah-mark-dark.png" alt="" width="38" height="36"><span>${brandName}</span></a>${links}<div class="tools">${bell}${themeBtn}${langLink}${userMenu}</div></header><div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div><main>${body}</main></body></html>`;
 }
 const csrfField = (req) => `<input type="hidden" name="_csrf" value="${esc(req.csrf)}">`;
 const pill = (st, req) => `<span class="pill ${st}">${statusName(req, st)}</span>`;

@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const FROM_NAME = 'Tendro Hub';
+const FROM_NAME = 'Nawah';
 
 function provider() {
   if (process.env.MAIL_DEV_OUTBOX) return 'outbox';
@@ -46,13 +46,13 @@ async function sendMail({ to, subject, text }) {
 }
 
 // ---------- messages (Arabic first, English below) ----------
-const codeMail = (to, name, code) => ({ to, subject: 'رمز تأكيد حسابك في تندرو هب',
-  text: `أهلًا ${name}\n\nرمز تأكيد بريدك: ${code}\nصالح لمدة 15 دقيقة. إذا لم تطلب إنشاء حساب فتجاهل هذه الرسالة.\n\n---\nYour Tendro Hub verification code: ${code}\nIt expires in 15 minutes. If you did not ask for an account, ignore this message.` });
-const existsMail = (to) => ({ to, subject: 'لديك حساب في تندرو هب',
+const codeMail = (to, name, code) => ({ to, subject: 'رمز تأكيد حسابك في نواة',
+  text: `أهلًا ${name}\n\nرمز تأكيد بريدك: ${code}\nصالح لمدة 15 دقيقة. إذا لم تطلب إنشاء حساب فتجاهل هذه الرسالة.\n\n---\nYour Nawah verification code: ${code}\nIt expires in 15 minutes. If you did not ask for an account, ignore this message.` });
+const existsMail = (to) => ({ to, subject: 'لديك حساب في نواة',
   text: `طُلب إنشاء حساب بهذا البريد، لكن لديك حساب بالفعل. سجّل الدخول من هنا:\n${appUrl()}/login\nإذا لم تكن أنت من طلب ذلك فتجاهل هذه الرسالة.\n\n---\nSomeone tried to sign up with this address, but you already have an account. Sign in: ${appUrl()}/login` });
-const inviteMail = (to, inviter, team, password, days) => ({ to, subject: 'دعوة للانضمام إلى فريقك في تندرو هب',
-  text: `دعوة من ${inviter} للانضمام إلى فريق «${team}» في تندرو هب.\n\nرابط الدخول: ${appUrl()}/login\nالبريد: ${to}\nكلمة المرور المؤقتة: ${password}\n\nستُطلب منك كلمة مرور جديدة عند أول دخول. الكلمة المؤقتة صالحة لمدة ${days} أيام.\nلا تشارك هذه الرسالة مع أحد.\n\n---\n${inviter} invited you to the team "${team}" on Tendro Hub.\nSign in: ${appUrl()}/login\nEmail: ${to}\nTemporary password: ${password}\nYou must choose a new password on first sign-in. The temporary password expires in ${days} days.` });
-const addedMail = (to, inviter, team) => ({ to, subject: 'أُضيف حسابك إلى فريق في تندرو هب',
+const inviteMail = (to, inviter, team, password, days) => ({ to, subject: 'دعوة للانضمام إلى فريقك في نواة',
+  text: `دعوة من ${inviter} للانضمام إلى فريق «${team}» في نواة.\n\nرابط الدخول: ${appUrl()}/login\nالبريد: ${to}\nكلمة المرور المؤقتة: ${password}\n\nستُطلب منك كلمة مرور جديدة عند أول دخول. الكلمة المؤقتة صالحة لمدة ${days} أيام.\nلا تشارك هذه الرسالة مع أحد.\n\n---\n${inviter} invited you to the team "${team}" on Nawah.\nSign in: ${appUrl()}/login\nEmail: ${to}\nTemporary password: ${password}\nYou must choose a new password on first sign-in. The temporary password expires in ${days} days.` });
+const addedMail = (to, inviter, team) => ({ to, subject: 'أُضيف حسابك إلى فريق في نواة',
   text: `أُضيف حسابك إلى فريق «${team}» بدعوة من ${inviter}. ادخل بحسابك المعتاد:\n${appUrl()}/login\n\n---\n${inviter} added your account to the team "${team}". Sign in as usual: ${appUrl()}/login` });
 
 module.exports = { mailReady, appUrl, sendMail, codeMail, existsMail, inviteMail, addedMail };

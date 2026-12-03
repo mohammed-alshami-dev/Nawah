@@ -13,7 +13,7 @@ const { leadFor } = require('./leads');
 
 const router = express.Router();
 const CODE_TTL = 15 * 60e3, RESEND_WAIT = 60e3, MAX_CODE_TRIES = 5, MAILS_PER_ADDRESS_PER_HOUR = 5;
-const brand = '<div class="login-brand"><img src="/static/tendro-hub.svg" alt=""><strong>TENDRO HUB</strong></div>';
+const brand = '<div class="login-brand"><img class="on-light" src="/static/nawah-logo.png" alt="نواة — Nawah" width="74" height="110"><img class="on-dark" src="/static/nawah-logo-dark.png" alt="نواة — Nawah" width="74" height="110"></div>';
 const card = (req, title, intro, inner) => page(req, title, `<div class="card narrow">${brand}<h1>${text(req, title)}</h1><p class="mut">${text(req, intro)}</p>${inner}</div>`);
 
 // ---------- 1. sign-up form ----------

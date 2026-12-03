@@ -112,7 +112,7 @@ test('Postgres: login, section save (transaction), comments, admin, theme', asyn
     await fetch(base + `/admin/sections/${sid}/archive`, { method: 'POST', redirect: 'manual', headers: { ...H, cookie }, body: form({ _csrf: csrf }) });
     await fetch(base + `/admin/sections/${sid}/delete`, { method: 'POST', redirect: 'manual', headers: { ...H, cookie }, body: form({ _csrf: csrf }) });
     assert.strictEqual((await pool.query('SELECT id FROM sections WHERE id=$1', [sid])).rowCount, 0);
-    const colors = { accent: '#112233', lightPage: '#f6f6f5', lightSurface: '#ffffff', lightText: '#171717', darkPage: '#151515', darkSurface: '#222222', darkText: '#f1f1f1' };
+    const colors = { accent: '#112233', darkAccent: '#4fd1a5', lightPage: '#f6f6f5', lightSurface: '#ffffff', lightText: '#171717', darkPage: '#151515', darkSurface: '#222222', darkText: '#f1f1f1' };
     await fetch(base + '/admin/settings', { method: 'POST', redirect: 'manual', headers: { ...H, cookie }, body: form({ _csrf: csrf, ...colors }) });
     assert.match(await (await fetch(base + '/theme.css')).text(), /--brand-primary:#112233/);
     // logout

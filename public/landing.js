@@ -9,7 +9,7 @@ t1:"بناء واجهة تسجيل الدخول",dep1:"تعتمد على: API",t
 wT:"شاهد مشروعك يتشكّل لحظة بلحظة",wS:"من الفكرة إلى المهام والاعتماديات، كل شيء يمرّ عبر مسار واحد واضح.",wAl:"مخطط حيّ لمسار العمل",
 n1:"الفكرة",n1s:"POST /idea",n2:"التحقق",n2s:"verify team",n3:"تقييم AI",n3s:"feasibility",n4s:"orchestrate",n5:"الأدوار",n5s:"assign",n6:"المهام",n6s:"track",n7:"الاعتماديات",n7s:"link",
 runT:"قيد التشغيل",doneT:"اكتمل",
-logs:["فكرة جديدة استُلمت · مشروع تخرج","✓ تم التحقق من 4 أعضاء في الفريق","✓ الفكرة قابلة للتنفيذ · ~10 أسابيع","محرك Tendro يبني مسار العمل","✓ وُزّعت الأدوار: واجهة · خلفية · بيانات · توثيق","✓ أُنشئت 18 مهمة · الحالة: لم تبدأ","✓ ربط الاعتماديات · الواجهة ← تنتظر API"],
+logs:["فكرة جديدة استُلمت · مشروع تخرج","✓ تم التحقق من 4 أعضاء في الفريق","✓ الفكرة قابلة للتنفيذ · ~10 أسابيع","محرك نواة يبني مسار العمل","✓ وُزّعت الأدوار: واجهة · خلفية · بيانات · توثيق","✓ أُنشئت 18 مهمة · الحالة: لم تبدأ","✓ ربط الاعتماديات · الواجهة ← تنتظر API"],
 howT:"أربع خطوات إلى خارطة الطريق",howS:"من لحظة طرح الفكرة حتى يعرف كل فرد ماذا يفعل أولاً.",
 s1t:"اقترح الفكرة",s1p:"اكتب فكرة مشروع تخرجك وأضف فريقك ليتم التحقق من الجميع.",
 s2t:"قيّم الجدوى",s2p:"يحلل الذكاء الاصطناعي قابلية التنفيذ والوقت المتوقع والمتطلبات.",
@@ -22,7 +22,7 @@ f3t:"أدوار وتخصصات",f3p:"يُعرَف دور كل عضو وتخصص�
 f4t:"اعتماديات المهام",f4p:"اعرف إن كانت مهمتك تنتظر زميلاً آخر أو تسير باستقلال.",
 f5t:"فريق موثَّق",f5p:"الانضمام مشروط والتحقق من الأعضاء قبل بدء العمل.",
 f6t:"مهامي وصلاحياتي",f6p:"لكل عضو مهامه وصلاحية عليها، مع خيار إظهارها لبقية الفريق، وحالتها: لم تبدأ / قيد العمل / منجزة.",
-bandT:"جاهز لتحويل فكرتك إلى خطة؟",bandP:"ابدأ بفكرة واحدة، ودع Tendro Hub يرتّب الطريق لك ولفريقك.",foot:"نسخة أولية"},
+bandT:"جاهز لتحويل فكرتك إلى خطة؟",bandP:"ابدأ بفكرة واحدة، ودع نواة يرتّب الطريق لك ولفريقك.",foot:"نسخة أولية"},
 en:{nav1:"How it works",nav2:"Features",cta1:"Get started",cta2:"Propose your idea",cta3:"See how it works",
 eyebrow:"For graduation projects",h1:"From graduation idea to a <em>clear workflow</em> for your team",
 lead:"Propose your idea. We verify your team, assess feasibility and time with AI, then assign roles and tasks and map the dependencies between them.",
@@ -31,7 +31,7 @@ t1:"Build login screen",dep1:"Depends on: API",t2:"Design database",t3:"Build th
 wT:"Watch your project take shape, live",wS:"From idea to tasks and dependencies — everything flows through one clear path.",wAl:"Live workflow diagram",
 n1:"Idea",n1s:"POST /idea",n2:"Verify",n2s:"verify team",n3:"AI check",n3s:"feasibility",n4s:"orchestrate",n5:"Roles",n5s:"assign",n6:"Tasks",n6s:"track",n7:"Dependencies",n7s:"link",
 runT:"running",doneT:"done",
-logs:["new idea received · graduation project","✓ 4 team members verified","✓ feasible · ~10 weeks estimated","Tendro engine building the workflow","✓ roles assigned: frontend · backend · data · docs","✓ 18 tasks created · status: not started","✓ dependencies linked · UI waits on API"],
+logs:["new idea received · graduation project","✓ 4 team members verified","✓ feasible · ~10 weeks estimated","Nawah engine building the workflow","✓ roles assigned: frontend · backend · data · docs","✓ 18 tasks created · status: not started","✓ dependencies linked · UI waits on API"],
 howT:"Four steps to your roadmap",howS:"From the moment you pitch the idea until everyone knows what to do first.",
 s1t:"Propose the idea",s1p:"Describe your graduation project and add your team so everyone is verified.",
 s2t:"Assess feasibility",s2p:"AI analyses feasibility, estimated time and requirements.",
@@ -44,7 +44,7 @@ f3t:"Roles & specialities",f3p:"Each member's role and speciality is known, with
 f4t:"Task dependencies",f4p:"See whether your task waits on a teammate or runs independently.",
 f5t:"Verified team",f5p:"Joining is required and members are verified before work begins.",
 f6t:"My tasks & permissions",f6p:"Each member owns their tasks and can share them with the team. Status: not started / in progress / done.",
-bandT:"Ready to turn your idea into a plan?",bandP:"Start with one idea and let Tendro Hub map the path for you and your team.",foot:"Early preview"}
+bandT:"Ready to turn your idea into a plan?",bandP:"Start with one idea and let Nawah map the path for you and your team.",foot:"Early preview"}
 };
 const X={
 ar:{nav3:"الأسئلة الشائعة",ph:"اكتب فكرة مشروع تخرجك…",phAl:"فكرة مشروع التخرج",tryBtn:"جرّب التقييم",hint:"تجربة توضيحية: النتيجة مثال ثابت وليست تحليلاً حقيقياً لفكرتك.",empty:"اكتب فكرتك أولاً.",ex1:"تطبيق لحجز مواعيد العيادة الجامعية",ex2:"نظام ذكي لإدارة مواقف السيارات",
@@ -53,7 +53,7 @@ dT:"اعرف مَن ينتظر مَن",dS:"مرّر على أي مهمة أو ا
 tasks:{req:["تحليل المتطلبات","التحليل"],db:["تصميم قاعدة البيانات","البيانات"],ux:["تصميم الواجهات","التصميم"],api:["بناء الـ API","الخلفية"],ui:["برمجة الواجهة","الأمامية"],test:["الاختبار والدمج","الفريق"],doc:["التوثيق","التوثيق"]},
 rT:"كل دور يرى ما يخصّه",rS:"منصة واحدة، ومنظور مختلف لكل عضو.",
 roles:[["قائد الفريق",["يرى تقدّم المشروع","يعرف المهام المتوقفة وسبب توقفها","يتابع انضمام الأعضاء"]],["المطوّر",["يرى مهامه وحالتها","يعرف إن كانت مهمته تنتظر زميلاً","يحدّث الحالة ويقرر إظهارها للفريق"]],["المصمم",["يرى مهام التصميم الخاصة به","يعرف من ينتظر تسليمه","يشارك تقدّمه مع الفريق"]]],
-cT:"من فوضى المحادثات إلى صورة واضحة",cS:"مثال على ما يتغيّر حين يكون لكل مهمة صاحب وحالة.",before:"قبل: مجموعة المحادثة",after:"بعد: Tendro Hub",
+cT:"من فوضى المحادثات إلى صورة واضحة",cS:"مثال على ما يتغيّر حين يكون لكل مهمة صاحب وحالة.",before:"قبل: مجموعة المحادثة",after:"بعد: نواة",
 msgs:["مين ماسك قاعدة البيانات؟","مش أنا، فكرتها معك","وقف شغلي، بستنى الـ API","أي API؟","التسليم بعد أسبوع!!"],
 rows:[["قاعدة البيانات · أحمد","منجزة"],["بناء الـ API · محمد","قيد العمل"],["برمجة الواجهة · سارة","تنتظر API"],["التوثيق · ليان","لم تبدأ"]],
 qT:"أسئلة شائعة",qa:[["لمن المنصة؟","للطلاب الذين يعملون على مشروع تخرج مع فريقهم."],["هل يلزم انضمام الفريق؟","نعم، ينضم الطالب مع فريقه ويتم التحقق منهم قبل بدء العمل."],["ماذا يقدّم الذكاء الاصطناعي؟","يساعد في تقدير قابلية التنفيذ والمدة ومسار العمل والمتطلبات. هي تقديرات تساعد الفريق على القرار."],["هل يرى الفريق مهامي؟","لكل عضو مهامه وصلاحيته عليها، مع إمكانية إظهارها لبقية الفريق."]]},
@@ -63,12 +63,12 @@ dT:"Know who is waiting on whom",dS:"Hover or tap a task: a neutral solid border
 tasks:{req:["Requirements","Analysis"],db:["Database design","Data"],ux:["UI design","Design"],api:["Build the API","Backend"],ui:["Build the UI","Frontend"],test:["Testing & integration","Team"],doc:["Documentation","Docs"]},
 rT:"Each role sees what matters to it",rS:"One platform, a different view for every member.",
 roles:[["Team lead",["Sees project progress","Knows which tasks are blocked and why","Tracks members joining"]],["Developer",["Sees own tasks and status","Knows if a task waits on a teammate","Updates status and chooses to share it"]],["Designer",["Sees own design tasks","Knows who is waiting for the handoff","Shares progress with the team"]]],
-cT:"From chat chaos to a clear picture",cS:"An example of what changes when every task has an owner and a status.",before:"Before: group chat",after:"After: Tendro Hub",
+cT:"From chat chaos to a clear picture",cS:"An example of what changes when every task has an owner and a status.",before:"Before: group chat",after:"After: Nawah",
 msgs:["Who has the database?","Not me, I thought you did","I'm stuck waiting for the API","What API?","Deadline is in a week!!"],
 rows:[["Database · Ahmad","Done"],["API · Mohammad","In progress"],["UI · Sara","Waits on API"],["Docs · Layan","Not started"]],
 qT:"Frequently asked questions",qa:[["Who is it for?","Students working on a graduation project with their team."],["Must the whole team join?","Yes, the student joins with the team, and members are verified before work starts."],["What does the AI do?","It helps estimate feasibility, time, workflow and requirements. These are estimates to support the team's decision."],["Can the team see my tasks?","Each member controls their own tasks and can show them to the rest of the team."]]}};
 for(const k in X)Object.assign(T[k],X[k]);
-Object.assign(T.ar,{brand:"تندرو هب",signin:"دخول",bandBtn:"أنشئ حساب فريقك",rcta:"للحصول على خطة لفكرتك أنت، أنشئ حساب فريقك واستخدم مساعد التخطيط."});
+Object.assign(T.ar,{brand:"نواة",signin:"دخول",bandBtn:"أنشئ حساب فريقك",rcta:"للحصول على خطة لفكرتك أنت، أنشئ حساب فريقك واستخدم مساعد التخطيط."});
 Object.assign(T.ar,{cta1:"قيّم فكرتك",heroBtn:"قيّم فكرتك مجانًا",heroNote:"اكتب فكرتك واحصل على نسخة مصغّرة من خطتها خلال ثوانٍ.",bandBtn:"قيّم فكرتك الآن",
 iT:"قيّم فكرة مشروعك الآن",iS:"أخبرنا عن مشروعك ونعرض لك نسخة مصغّرة من خطته. إن أعجبتك، اطلب فتح مسارك الكامل.",
 fTitle:"اسم الفكرة",fDesc:"صف الفكرة: ما المشكلة، ومن المستخدمون، وما أهم الوظائف؟",fWeeks:"كم أسبوعًا لديكم حتى التسليم؟",fSize:"عدد أعضاء الفريق",fSpec:"تخصصات الفريق (اختر ما ينطبق)",fTech:"تقنيات تعرفونها أو ترغبون بها (اختياري)",
@@ -91,7 +91,7 @@ rT:"Like the plan?",rS:"Create your account now: your team, project and the full
 rConsent:"I agree that the team reviews my details and emails me",rGo:"Create my account and open the full plan",rDone:"We got your request. We will review it and email your sign-in details once it is approved.",
 specs:{frontend:"Frontend",backend:"Backend",mobile:"Mobile apps",database:"Databases",design:"Design",analysis:"Analysis & docs",ai:"AI",other:"Other"},
 e_input:"Check the fields: the description needs 30 characters and you must agree.",e_quota:"The free assessment limit for today has been reached. Try tomorrow.",e_busy:"The service is busy. Try again shortly.",e_closed:"Assessment is not available right now.",e_net:"Connection failed. Check your internet and try again."});
-Object.assign(T.en,{brand:"Tendro Hub",signin:"Sign in",bandBtn:"Create your team account",rcta:"For a plan based on your own idea, create your team account and use the planning assistant."});
+Object.assign(T.en,{brand:"Nawah",signin:"Sign in",bandBtn:"Create your team account",rcta:"For a plan based on your own idea, create your team account and use the planning assistant."});
 let L="ar";
 L=document.documentElement.lang==="en"?"en":"ar"; // the server sets it from the same cookie the platform uses
 function apply(){

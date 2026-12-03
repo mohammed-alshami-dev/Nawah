@@ -104,6 +104,11 @@ async function init() {
     if (missingDependencyTitles.size) console.warn('Unmatched dependency section titles:', [...missingDependencyTitles].join(' | '));
   }
   await ensureDefaultProject();
+  for (const old of [['#171717', '#f6f6f5', '#ffffff', '#171717', '#151515', '#222222', '#f1f1f1'], ['#2563eb', '#f4f6fa', '#ffffff', '#111827', '#0f1115', '#171a21', '#f3f4f6']]) {
+    const keys = ['accent', 'lightPage', 'lightSurface', 'lightText', 'darkPage', 'darkSurface', 'darkText'];
+    const saved = Object.fromEntries((await db.prepare('SELECT key,value FROM settings').all()).map((r) => [r.key, r.value]));
+    if (keys.every((k, i) => saved[k] === old[i])) await db.prepare('DELETE FROM settings WHERE key IN (' + keys.map(() => '?').join(',') + ')').run(...keys);
+  }
   const adminAccount = await db.prepare('SELECT id FROM users WHERE username=?').get(ADMIN_USERNAME);
   if (adminAccount) await db.prepare("UPDATE users SET role='admin',active=1 WHERE id=?").run(adminAccount.id);
 }

@@ -66,11 +66,11 @@ app.get('/language/:lang', async (req, res) => {
   res.redirect(target);
 });
 app.get('/theme.css', async (req, res) => {
-  const accent = (await colorValue('accent'));
-  const common = `--brand-primary:${accent};--brand-ink:${contrastText(accent)};`;
+  const accent = await colorValue('accent'), darkAccent = await colorValue('darkAccent');
+  const brand = (c) => `--brand-primary:${c};--brand-ink:${contrastText(c)};`;
   res.type('text/css').set('Cache-Control', 'no-store').send(
-    `:root,:root[data-theme="light"]{${common}--page:${(await colorValue('lightPage'))};--surface:${(await colorValue('lightSurface'))};--ink:${(await colorValue('lightText'))}}` +
-    `:root[data-theme="dark"]{${common}--page:${(await colorValue('darkPage'))};--surface:${(await colorValue('darkSurface'))};--ink:${(await colorValue('darkText'))}}`
+    `:root,:root[data-theme="light"]{${brand(accent)}--page:${(await colorValue('lightPage'))};--surface:${(await colorValue('lightSurface'))};--ink:${(await colorValue('lightText'))}}` +
+    `:root[data-theme="dark"]{${brand(darkAccent)}--page:${(await colorValue('darkPage'))};--surface:${(await colorValue('darkSurface'))};--ink:${(await colorValue('darkText'))}}`
   );
 });
 

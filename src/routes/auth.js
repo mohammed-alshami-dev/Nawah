@@ -15,7 +15,7 @@ router.get('/login', async (req, res) => {
   if (req.user) return res.redirect('/');
   const ERRORS = { user: 'أدخل بريدك أو اسم المستخدم.', password: 'أدخل كلمة المرور.', invalid: 'البيانات غير صحيحة. تحقق من البريد وكلمة السر.', expired: 'انتهت صلاحية كلمة المرور المؤقتة. اطلب من قائد فريقك إعادة إرسال الدعوة.' };
   const error = req.query.b ? 'محاولات كثيرة، حاول بعد قليل' : ERRORS[req.query.e];
-  res.send(page(req, 'دخول', `<form class="card narrow auth-form" method="post" action="/login" data-loading-label="${text(req, 'جارٍ تسجيل الدخول...')}"><div class="login-brand"><img src="/static/tendro-hub.svg" alt=""><strong>TENDRO HUB</strong></div><h1>${text(req, 'أهلًا بكم 👋')}</h1><p class="mut">${text(req, 'أدخل بريدك الإلكتروني وكلمة السر.')}</p>${alertBox(req, error)}
+  res.send(page(req, 'دخول', `<form class="card narrow auth-form" method="post" action="/login" data-loading-label="${text(req, 'جارٍ تسجيل الدخول...')}"><div class="login-brand"><img class="on-light" src="/static/nawah-logo.png" alt="نواة — Nawah" width="74" height="110"><img class="on-dark" src="/static/nawah-logo-dark.png" alt="نواة — Nawah" width="74" height="110"></div><h1>${text(req, 'أهلًا بكم 👋')}</h1><p class="mut">${text(req, 'أدخل بريدك الإلكتروني وكلمة السر.')}</p>${alertBox(req, error)}
   ${field(req, 'البريد الإلكتروني أو اسم المستخدم', 'name="identifier" maxlength="254" required autocomplete="username" autocapitalize="none" spellcheck="false"')}
   ${passwordField(req, 'login-password', 'password', 'كلمة السر', { autocomplete: 'current-password', minlength: false })}
   <button class="btn auth-submit" type="submit">${text(req, 'دخول')}</button>
