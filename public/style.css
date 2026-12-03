@@ -186,3 +186,4 @@ input:focus,select:focus,textarea:focus,:root[data-theme="dark"] input:focus,:ro
 .roster{display:grid;gap:10px}.roster-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;align-items:end;padding:6px 12px;border:1px solid var(--line);border-radius:12px}.roster-row label{margin:6px 0}.roster-row.joined{background:var(--soft)}.roster-note{margin:0 0 14px;font-size:12px}
 .plan-team{margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-size:13px;overflow-wrap:anywhere}
 @media(max-width:640px){.roster-row{grid-template-columns:1fr}}
+.assign-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.assign-form label{flex:1;min-width:200px;margin:0}.planned-invite{display:flex;gap:8px;flex-wrap:wrap;margin:0}.planned-invite input{width:auto;min-width:200px;flex:1;margin:0}

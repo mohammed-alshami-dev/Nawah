@@ -255,10 +255,10 @@ router.post('/plan/approve', needLogin, needCsrf, async (req, res) => {
     for (const [pos, c] of chosen.entries()) {
       const owner = c.slot === null ? null : owners[c.slot];
       // a task for someone without an account yet keeps the name and speciality it was planned for
-      const forWhom = c.slot !== null && !owner ? `${text(req, 'مخصصة لـ')} ${roster[c.slot].name} (${specialtyName(req, roster[c.slot].specialty)})` : '';
+      const planned = c.slot !== null && !owner ? roster[c.slot] : null;
       const estimate = `${text(req, 'المدة التقديرية بالأيام')}: ${c.task.days}`;
-      const row = await tx.prepare(`INSERT INTO sections(unit,pos,title,hint,owner_id,status,content,edit_mode,project_id)
-        VALUES(?,?,?,?,?,'todo','',?,?) RETURNING id`).get(c.phase, pos, c.title, [forWhom, c.task.description, estimate].filter(Boolean).join(' — '), owner, owner ? 'owner' : 'team', project.id);
+      const row = await tx.prepare(`INSERT INTO sections(unit,pos,title,hint,owner_id,status,content,edit_mode,project_id,planned_name,planned_specialty)
+        VALUES(?,?,?,?,?,'todo','',?,?,?,?) RETURNING id`).get(c.phase, pos, c.title, [c.task.description, estimate].filter(Boolean).join(' — '), owner, owner ? 'owner' : 'team', project.id, planned?.name ?? null, planned?.specialty ?? null);
       sectionIds.set(c.index, row.id);
     }
     for (const c of chosen) {

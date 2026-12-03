@@ -45,6 +45,12 @@ router.get('/team', needLogin, async (req, res) => {
       <form method="post" action="/team/${teamId}/invites/${u.id}/cancel" data-confirm="${text(req, 'إلغاء هذه الدعوة؟')}">${csrfField(req)}<button class="link danger-link" type="submit">${text(req, 'إلغاء الدعوة')}</button></form></div>` : ''}</li>`;
   }).join('');
   const free = Math.max(0, A.maxTeamSize() - list.length);
+  // people the plan was made for who have not joined: inviting them hands over their tasks
+  const planned = manage ? await db.prepare(`SELECT s.planned_name AS name, MAX(s.planned_specialty) AS specialty, COUNT(*) AS tasks FROM sections s JOIN projects p ON p.id=s.project_id
+    WHERE p.team_id=? AND s.archived=0 AND s.owner_id IS NULL AND s.planned_name IS NOT NULL GROUP BY s.planned_name ORDER BY s.planned_name`).all(teamId) : [];
+  const plannedCard = !planned.length ? '' : `<section class="card"><h2>${text(req, 'أعضاء في الخطة لم ينضموا بعد')}</h2><p class="mut">${text(req, 'اكتب بريد كل عضو وأرسل له الدعوة: تنتقل إليه مهامه تلقائيًا.')}</p>
+    <ul class="member-list">${planned.map((p) => `<li class="member"><div class="member-main"><strong>${esc(p.name)}</strong><span class="mut">${esc(text(req, A.SPECIALTIES[p.specialty] || ''))} · ${text(req, 'المهام')}: ${p.tasks}</span></div>
+      ${M.mailReady() ? `<form method="post" action="/team/${teamId}/invite-planned" class="planned-invite">${csrfField(req)}<input type="hidden" name="name" value="${esc(p.name)}"><input type="email" name="email" required maxlength="254" dir="ltr" placeholder="name@example.com" aria-label="${text(req, 'البريد الإلكتروني')}"><button class="btn" type="submit">${text(req, 'دعوة')}</button></form>` : ''}</li>`).join('')}</ul></section>`;
   const invite = !manage ? '' : `<section class="card"><h2>${text(req, 'دعوة زملاء الفريق')}</h2>
     ${!M.mailReady() ? `<p class="form-alert">${text(req, 'إرسال البريد غير مُعدّ بعد، لذلك الدعوات متوقفة.')}</p>`
       : !free && !isAdmin(req.user) ? `<p class="mut">${text(req, 'اكتمل عدد الفريق')}</p>`
@@ -54,7 +60,7 @@ router.get('/team', needLogin, async (req, res) => {
       <button class="btn" type="submit">${text(req, 'إرسال الدعوات')}</button></form>`}</section>`;
   res.send(page(req, 'فريقي', `${req.query.created ? `<p class="form-success" role="status">${text(req, 'تم تأكيد بريدك وإنشاء فريقك. ادعُ زملاءك الآن.')}</p>` : ''}
     ${results.length ? `<section class="card"><ul class="invite-results">${results.map((r) => `<li class="${r.code === 'invited' ? 'good' : 'bad'}"><bdi dir="ltr">${esc(r.email)}</bdi> — ${text(req, RESULTS[r.code])}</li>`).join('')}</ul></section>` : ''}
-    ${projectTabs(req, project)}<section class="card"><h1>${esc(project.team_name)}</h1><p class="mut">${esc(project.name)} · ${list.length} ${text(req, 'أعضاء')}</p><ul class="member-list">${rows}</ul></section>${invite}`));
+    ${projectTabs(req, project)}${plannedCard}<section class="card"><h1>${esc(project.team_name)}</h1><p class="mut">${esc(project.name)} · ${list.length} ${text(req, 'أعضاء')}</p><ul class="member-list">${rows}</ul></section>${invite}`));
 });
 
 // creates the account with a temporary password; it is removed again if the email cannot be sent
@@ -89,6 +95,26 @@ async function managedTeam(req, res) {
   if (!Number.isInteger(teamId) || !(await canInvite(req.user, teamId))) { res.status(403).send(page(req, 'غير مسموح', `<p class="form-alert">${text(req, 'دعوة الأعضاء لقائد الفريق فقط.')}</p>`)); return null; }
   return db.prepare('SELECT id,name FROM teams WHERE id=?').get(teamId);
 }
+
+router.post('/team/:teamId/invite-planned', needLogin, needCsrf, async (req, res) => {
+  const team = await managedTeam(req, res); if (!team) return;
+  const name = A.cleanLabel(req.body.name), email = A.normalizeEmail(req.body.email);
+  if (!M.mailReady() || !name) return res.redirect('/team');
+  if (!email) { flashes.set(req.user.id, [{ email: String(req.body.email || '').slice(0, 254), code: 'bad' }]); return res.redirect('/team'); }
+  const code = await inviteOne(req, team, email, name);
+  if (code === 'invited' || code === 'member') {
+    const user = await db.prepare('SELECT id,specialty FROM users WHERE lower(email)=?').get(email);
+    await db.tx(async (tx) => {
+      const specialty = (await tx.prepare('SELECT MAX(planned_specialty) AS s FROM sections s JOIN projects p ON p.id=s.project_id WHERE p.team_id=? AND s.planned_name=?').get(team.id, name))?.s;
+      await tx.prepare(`UPDATE sections SET owner_id=?, edit_mode='owner', planned_name=NULL, planned_specialty=NULL
+        WHERE owner_id IS NULL AND planned_name=? AND project_id IN (SELECT id FROM projects WHERE team_id=?)`).run(user.id, name, team.id);
+      if (specialty && !user.specialty) await tx.prepare('UPDATE users SET specialty=? WHERE id=?').run(specialty, user.id);
+    });
+  }
+  invalidateUsers();
+  flashes.set(req.user.id, [{ email, code }]);
+  res.redirect('/team');
+});
 
 router.post('/team/:teamId/invite', needLogin, needCsrf, async (req, res) => {
   const team = await managedTeam(req, res); if (!team) return;

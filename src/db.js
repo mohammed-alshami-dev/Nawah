@@ -127,6 +127,9 @@ CREATE INDEX IF NOT EXISTS leads_status ON leads(status, requested_at);
 ALTER TABLE pending_signups ADD COLUMN IF NOT EXISTS lead_id INTEGER;
 -- the team the plan is built for: names, specialities and optional emails (never sent to the AI)
 ALTER TABLE plan_drafts ADD COLUMN IF NOT EXISTS roster TEXT;
+-- a task planned for a member who has not joined yet: it moves to them when the leader invites them
+ALTER TABLE sections ADD COLUMN IF NOT EXISTS planned_name TEXT;
+ALTER TABLE sections ADD COLUMN IF NOT EXISTS planned_specialty TEXT;
 `);
 }
 

@@ -50,7 +50,7 @@ router.get('/', needLogin, async (req, res) => {
       const presentation = dependencyPresentation(req, s, dependenciesBySection.get(s.id) || []);
       const editLabel = s.edit_mode === 'team' ? text(req, 'مفتوح التعديل للجميع') : s.edit_mode === 'person' && s.editor_id ? `${text(req, 'مفتوح التعديل لـ')} ${userName(req, U[s.editor_id])}` : '';
       return `<a class="row" id="section-${s.id}" href="/sections/${s.id}">
-      <div class="t"><span class="section-title">${esc(text(req, s.title))}</span>${dependencyNoteMarkup(req, presentation)}</div><span class="meta">${chip(U[s.owner_id], req.lang)}${editLabel ? `<span class="open">${esc(editLabel)}</span>` : ''}${s.cc ? `<span class="cc">💬 ${s.cc}</span>` : ''}${pill(s.status, req)}</span></a>`;
+      <div class="t"><span class="section-title">${esc(text(req, s.title))}</span>${dependencyNoteMarkup(req, presentation)}</div><span class="meta">${chip(U[s.owner_id], req.lang)}${editLabel ? `<span class="open">${esc(editLabel)}</span>` : ''}${!s.owner_id && s.planned_name ? `<span class="open planned">${text(req, 'مخصصة لـ')} ${esc(s.planned_name)}</span>` : ''}${s.cc ? `<span class="cc">💬 ${s.cc}</span>` : ''}${pill(s.status, req)}</span></a>`;
     }).join('') + '</div>';
   }
   res.send(page(req, 'الأقسام', html));

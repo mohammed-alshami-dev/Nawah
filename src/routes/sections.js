@@ -6,6 +6,8 @@ const { canEdit, canManage } = require('../permissions');
 const { dependencyRowsFor, users, userById } = require('../repo');
 const { bilingualText, sectionText, commentText } = require('../translate');
 const { canViewProject, projectMembers } = require('../projects');
+const { canPlan } = require('../planning');
+const { SPECIALTIES } = require('../accounts');
 const { notifyProject, notifyUser, notifySome } = require('../notifications');
 const A = require('../attachments');
 const { esc, unitLabel, nowIso, fmt, chip, pill, page, csrfField, dependencyPresentation, dependencyNoteMarkup } = require('../views');
@@ -83,7 +85,18 @@ router.get('/sections/:id', needLogin, async (req, res) => {
     limit: ['err', 'وصلت لأقصى عدد مرفقات لهذا القسم.'], full: ['err', 'مساحة التخزين ممتلئة. تواصل مع المدير.'], link: ['err', 'الرابط غير صالح. استخدم رابط http أو https.'], invalid: ['err', 'تعذّر رفع الملف.'], denied: ['err', 'لا تملك صلاحية حذف هذا المرفق.'] };
   const att = attMessages[req.query.att];
   const maxMb = Math.round(A.MAX_FILE_BYTES / 1048576);
-  h += `</form><section class="card" id="attachments"><h2>${text(req, 'الملفات والروابط')} (${attachments.length})</h2>
+  h += '</form>';
+  // the team leader decides who owns each task (members only); "planned for" shows who it was meant for
+  const projectRow = await db.prepare('SELECT team_id FROM projects WHERE id=?').get(s.project_id);
+  const leader = projectRow && await canPlan(req.user, projectRow.team_id);
+  const plannedNote = !s.owner_id && s.planned_name ? `<p class="hint">${text(req, 'مخصصة لـ')} <b>${esc(s.planned_name)}</b>${s.planned_specialty ? ` (${esc(text(req, SPECIALTIES[s.planned_specialty] || ''))})` : ''} — ${text(req, 'تنتقل إليه تلقائيًا عند دعوته من صفحة «فريقي».')}</p>` : '';
+  if (leader) {
+    const team = (await projectMembers(s.project_id)).filter((u) => u.active);
+    h += `<section class="card" id="assign"><h2>${text(req, 'إسناد المهمة')}</h2>${req.query.assigned ? `<p class="form-success" role="status">${text(req, 'تم إسناد المهمة')}</p>` : ''}${plannedNote}
+    <form method="post" action="/sections/${s.id}/owner" class="assign-form">${csrfField(req)}<label>${text(req, 'المسؤول:')}<select name="owner"><option value="">${text(req, 'الفريق كله (بدون مسؤول)')}</option>${team.map((u) => `<option value="${u.id}"${u.id === s.owner_id ? ' selected' : ''}>${esc(userName(req, u))}</option>`).join('')}</select></label>
+    <button class="btn" type="submit">${text(req, 'إسناد')}</button></form></section>`;
+  } else h += plannedNote ? `<section class="card">${plannedNote}</section>` : '';
+  h += `<section class="card" id="attachments"><h2>${text(req, 'الملفات والروابط')} (${attachments.length})</h2>
   ${att ? `<p class="${att[0] === 'ok' ? 'form-success' : 'form-alert'}" role="status">${text(req, att[1])}</p>` : ''}
   <ul class="att-list">${attachments.map((a) => {
     const isImg = a.kind === 'file' && A.INLINE.has(A.extOf(a.name));
@@ -106,6 +119,26 @@ router.get('/sections/:id', needLogin, async (req, res) => {
 
   res.send(page(req, s.title, h));
 });
+router.post('/sections/:id/owner', needLogin, needCsrf, async (req, res) => {
+  const s = await loadSection(req, res); if (!s) return;
+  const projectRow = await db.prepare('SELECT team_id FROM projects WHERE id=?').get(s.project_id);
+  if (!projectRow || !(await canPlan(req.user, projectRow.team_id))) return res.status(403).send(page(req, 'غير مسموح', `<p class="card">${text(req, 'إسناد المهام لقائد الفريق فقط.')}</p>`));
+  const wanted = Number(req.body.owner) || null;
+  const member = wanted ? (await projectMembers(s.project_id)).find((u) => u.id === wanted && u.active) : null;
+  if (wanted && !member) return res.redirect(`/sections/${s.id}#assign`);
+  await db.tx(async (tx) => {
+    if (member) {
+      // a real owner replaces the "planned for" note; the owner cannot also be the extra editor
+      await tx.prepare(`UPDATE sections SET owner_id=?, edit_mode=?, editor_id=CASE WHEN editor_id=? THEN NULL ELSE editor_id END,
+        planned_name=NULL, planned_specialty=NULL WHERE id=?`).run(member.id, s.edit_mode === 'team' ? 'owner' : s.edit_mode, member.id, s.id);
+    } else {
+      await tx.prepare("UPDATE sections SET owner_id=NULL, edit_mode='team', editor_id=NULL WHERE id=?").run(s.id);
+    }
+    if (member && member.id !== s.owner_id) await notifyUser(tx, { userId: member.id, actorId: req.user.id, type: 'assigned', sectionId: s.id });
+  });
+  res.redirect(`/sections/${s.id}?assigned=1#assign`);
+});
+
 router.post('/sections/:id/save', needLogin, needCsrf, async (req, res) => {
   const s = await loadSection(req, res); if (!s) return;
   if (!canEdit(req.user, s)) return res.status(403).send(page(req, 'غير مسموح', `<p class="card">${text(req, 'ليست لديك صلاحية تعديل هذا القسم.')}</p>`));

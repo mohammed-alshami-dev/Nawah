@@ -48,6 +48,7 @@ function notificationText(req, n) {
       ? (en ? `${actor} added a link “${name}” to ${t}` : `${actor} — إضافة رابط ${q(name)} إلى ${t}`)
       : (en ? `${actor} added a file “${name}” to ${t}` : `${actor} — إضافة ملف ${q(name)} إلى ${t}`);
   }
+  if (n.type === 'assigned') return en ? `${actor} assigned ${t} to you` : `${actor} — أسند إليك ${t}`;
   if (n.type === 'comment_added') return en ? `${actor} commented on ${t}` : `${actor} — تعليق جديد على ${t}`;
   if (n.type === 'comment_deleted') return en ? `${actor} deleted a comment on ${t}` : `${actor} — حذف تعليق من ${t}`;
   return en ? `${actor} updated ${t}` : `${actor} — تحديث ${t}`;
