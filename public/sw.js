@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tendro-shell-v15';
+const CACHE_NAME = 'tendro-shell-v16';
 const SHELL_FILES = [
   '/static/offline.html',
   '/static/offline.css',

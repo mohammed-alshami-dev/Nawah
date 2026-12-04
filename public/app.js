@@ -125,7 +125,7 @@
   };
   const button = document.querySelector('#save-all');
   const comment = document.querySelector('#comment-draft');
-  const fields = [...form.querySelectorAll('textarea, select, input[type="radio"]')];
+  const fields = [...form.elements].filter((f) => f.matches('textarea, select, input[type="radio"]'));
   const baseline = JSON.parse(form.dataset.baseline || '{}');
   const snapshot = (overrides = {}) => fields.map((field) => {
     if (field.type === 'radio') return `${field.name}:${field.value}:${field.checked}`;
@@ -144,7 +144,7 @@
 
   const draftFields = () => {
     const data = Object.fromEntries(fields.filter((f) => f.name && f.type !== 'radio').map((f) => [f.name, f.value]));
-    const selectedMode = form.querySelector('input[name="mode"]:checked');
+    const selectedMode = fields.find((f) => f.name === 'mode' && f.checked);
     if (selectedMode) data.mode = selectedMode.value;
     return data;
   };
@@ -180,7 +180,7 @@
         else if (Object.hasOwn(data.fields, field.name)) field.value = data.fields[field.name];
       });
       if (data.fields.mode) {
-        const radio = form.querySelector(`input[name="mode"][value="${CSS.escape(data.fields.mode)}"]`);
+        const radio = fields.find((f) => f.name === 'mode' && f.value === data.fields.mode);
         if (radio) radio.checked = true;
       }
       pendingComment = String(data.fields.comment || '');

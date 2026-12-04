@@ -91,6 +91,8 @@ rT:"Like the plan?",rS:"Create your account now: your team, project and the full
 rConsent:"I agree that the team reviews my details and emails me",rGo:"Create my account and open the full plan",rDone:"We got your request. We will review it and email your sign-in details once it is approved.",
 specs:{frontend:"Frontend",backend:"Backend",mobile:"Mobile apps",database:"Databases",design:"Design",analysis:"Analysis & docs",ai:"AI",other:"Other"},
 e_input:"Check the fields: the description needs 30 characters and you must agree.",e_quota:"The free assessment limit for today has been reached. Try tomorrow.",e_busy:"The service is busy. Try again shortly.",e_closed:"Assessment is not available right now.",e_net:"Connection failed. Check your internet and try again."});
+Object.assign(T.ar,{bHead:"معاينة للوحة المهام",w1:"سارة · واجهات",w2:"أحمد · بيانات",w3:"محمد · خلفية",w4:"ليان · تحليل",phTitle:"تطبيق لحجز مواعيد العيادة الجامعية",aiTag:"ذكاء اصطناعي",donut:"٨٢٪",donutAl:"مثال: درجة جدوى 82٪",roT:"كل دور يرى ما يخصّه",roS:"منصة واحدة، ومنظور مختلف لكل عضو.",n1s:"فكرة جديدة",n2s:"الفريق موثّق",n3s:"الجدوى والمدة",n4s:"المحرك",n5s:"حسب التخصص",n6s:"18 مهمة",n7s:"من ينتظر من",sample:{title:"تطبيق لحجز مواعيد العيادة الجامعية",feasibility:"feasible",weeks:10,phases:["التحليل","التصميم","التطوير","الاختبار"]},sampleLocked:"مهام أخرى وارتباطات بين المهام، مع توزيع الأدوار، تظهر في مسارك الكامل.",fNote:"إنشاء الحساب متاح فقط بعد تقييم فكرتك. يُرسل ما تكتبه إلى خدمة ذكاء اصطناعي خارجية، فلا تكتب أسماء أو بيانات شخصية أو أسرارًا."});
+Object.assign(T.en,{bHead:"Task board preview",w1:"Sara · UI",w2:"Ahmad · Data",w3:"Mohammad · Backend",w4:"Layan · Analysis",phTitle:"University clinic booking app",aiTag:"AI",donut:"82%",donutAl:"Example: feasibility score 82%",roT:"Each role sees what matters to it",roS:"One platform, a different view for every member.",n1s:"new idea",n2s:"team verified",n3s:"feasibility & time",n4s:"the engine",n5s:"by speciality",n6s:"18 tasks",n7s:"who waits on whom",sample:{title:"University clinic booking app",feasibility:"feasible",weeks:10,phases:["Analysis","Design","Development","Testing"]},sampleLocked:"More tasks and the links between them, with roles assigned, appear in your full workflow.",fNote:"You can create an account only after your idea is assessed. What you write is sent to an external AI service, so do not include names, personal data or secrets."});
 Object.assign(T.en,{brand:"Nawah",signin:"Sign in",bandBtn:"Create your team account",rcta:"For a plan based on your own idea, create your team account and use the planning assistant."});
 let L="ar";
 L=document.documentElement.lang==="en"?"en":"ar"; // the server sets it from the same cookie the platform uses
@@ -111,7 +113,7 @@ let step=0,shown=[];
 const clk=()=>new Date().toLocaleTimeString("en-GB");
 function render(){
   const msgs=T[L].logs;
-  logsEl.innerHTML=shown.slice(-5).map(i=>`<div dir="auto" class="${msgs[i].startsWith("✓")?"ok":""}">[${shown.time?"":""}${logT[i]||clk()}] ${msgs[i]}</div>`).join("");
+  logsEl.innerHTML=shown.map(i=>`<div dir="auto" class="${msgs[i].startsWith("✓")?"ok":""}">${msgs[i].startsWith("✓")?"":"▸ "}${msgs[i]}</div>`).join("");
 }
 const logT={};
 function tick(){
@@ -130,13 +132,12 @@ function start(){clearInterval(timer);step=0;tick();if(!reduce)timer=setInterval
 /* interactive parts */
 const $=i=>document.getElementById(i);
 const need={req:[],db:["req"],ux:["req"],api:["db"],ui:["ux","api"],test:["ui","api"],doc:["req"]};
-const layers=[["req"],["db","ux","doc"],["api","ui"],["test"]];
-let pick=null,role=0;
+let pick="api",role=0;
 const names=a=>a.length?a.map(k=>T[L].tasks[k][0]).join(L==="ar"?"، ":", "):T[L].none;
 function focusTask(id){
   pick=id;const g=$("dgrid");g.classList.toggle("focus",!!id);
   g.querySelectorAll(".dtask").forEach(b=>{const k=b.dataset.k;b.classList.toggle("sel",k===id);b.classList.toggle("pre",!!id&&need[id].includes(k));b.classList.toggle("post",!!id&&need[k].includes(id));b.setAttribute("aria-pressed",k===id)});
-  $("dinfo").innerHTML=id?`<b>${T[L].tasks[id][0]}</b><br>${T[L].need}: ${names(need[id])}<br>${T[L].blocks}: ${names(Object.keys(need).filter(k=>need[k].includes(id)))}`:T[L].dHint;
+  $("dinfo").innerHTML=id?`<b>${T[L].tasks[id][0]}</b> · ${T[L].need}: ${names(need[id])} · ${T[L].blocks}: ${names(Object.keys(need).filter(k=>need[k].includes(id)))}`:T[L].dHint;
 }
 function showRole(i){
   role=i;
@@ -146,16 +147,16 @@ function showRole(i){
 function extras(){
   const d=T[L];
   document.querySelectorAll("[data-ph]").forEach(n=>n.placeholder=d[n.dataset.ph]);
-  $("dgrid").innerHTML=layers.map(c=>`<div class="dcol">${c.map(k=>`<button type="button" class="dtask" data-k="${k}">${d.tasks[k][0]}<small>${d.tasks[k][1]}</small></button>`).join("")}</div>`).join("");
+  $("dgrid").innerHTML=["req","db","ux","api","ui","test","doc"].map(k=>`<button type="button" class="dtask" data-k="${k}">${d.tasks[k][0]}<small>${d.tasks[k][1]}</small></button>`).join("");
   $("dgrid").querySelectorAll(".dtask").forEach(b=>{b.onmouseenter=b.onfocus=b.onclick=()=>focusTask(b.dataset.k)});
   focusTask(pick);
   $("tabs").innerHTML=d.roles.map(r=>`<button type="button" role="tab" class="tab">${r[0]}</button>`).join("");
   $("tabs").querySelectorAll(".tab").forEach((b,i)=>b.onclick=()=>showRole(i));
   showRole(role);
   $("msgs").innerHTML=d.msgs.map(m=>`<div class="msg">${m}</div>`).join("");
-  $("rows").innerHTML=d.rows.map(r=>`<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("");
-  $("qa").innerHTML=d.qa.map(q=>`<details><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join("");
-  buildSpecs();if(lastPreview)showPreview(lastPreview);
+  $("rows").innerHTML=d.rows.map((r,i)=>`<div class="row"><span>${r[0]}</span><span class="st ${["done","doing","wait","todo"][i]}">${r[1]}</span></div>`).join("");
+  $("qa").innerHTML=d.qa.map((q,i)=>`<details${i<2?" open":""}><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join("");
+  buildSpecs();if(lastPreview)showPreview(lastPreview);else showSample();
 }
 const SPEC_KEYS=["frontend","backend","mobile","database","design","analysis","ai","other"];
 let assessTitle="",lastPreview=null,sending=false;
@@ -167,11 +168,22 @@ function buildSpecs(){
     l.className="chipcheck";i.type="checkbox";i.name="specialties";i.value=k;i.checked=keep.has(k);s.textContent=T[L].specs[k];l.append(i,s);box.append(l)});
 }
 function item(list,text,extra){const li=document.createElement("li");li.textContent=text;if(extra){const s=document.createElement("small");s.textContent=extra;li.append(s)}list.append(li)}
+function showSample(){
+  const d=T[L],s=d.sample;
+  $("preview").classList.add("sample");
+  $("pTitle").textContent=s.title;
+  $("pFeas").textContent=d.feas[s.feasibility];$("pFeas").className="pill done";
+  $("pWeeks").textContent=s.weeks+" "+(L==="ar"?"أسابيع":"weeks");
+  $("pSummary").textContent="";$("pTasks").textContent="";$("pTasksHead").hidden=true;
+  const ph=$("pPhaseList");ph.textContent="";s.phases.forEach(n=>item(ph,n));
+  $("pLocked").textContent=d.sampleLocked;
+  $("pGo").setAttribute("href","#assessForm");
+}
 function showPreview(p){
   lastPreview=p;const d=T[L];
-  $("preview").hidden=false;
+  $("preview").classList.remove("sample");$("pTasksHead").hidden=false;$("pGo").setAttribute("href","/register");
   $("pTitle").textContent=assessTitle;
-  $("pFeas").textContent=d.feas[p.feasibility]||"";$("pFeas").className="pill "+(p.feasibility==="feasible"?"done":"review");
+  $("pFeas").textContent=d.feas[p.feasibility]||"";$("pFeas").className="pill "+(p.feasibility==="feasible"?"done":"review");$("pWeeks").className="pill";
   $("pWeeks").textContent=p.weeks+" "+d.weeks;
   $("pCount").textContent=d.tasksWord+": "+p.total;
   $("pSummary").textContent=p.summary;
@@ -199,6 +211,7 @@ async function submit(form,url,btnId,msgId,label,done){
   }catch(e){say(msgId,T[L].e_net)}
   finally{sending=false;btn.disabled=false;btn.textContent=T[L][label]}
 }
+$("pGo").onclick=e=>{if($("preview").classList.contains("sample")){e.preventDefault();const t=$("assessForm").elements.title;t.focus();t.scrollIntoView({behavior:"smooth",block:"center"})}};
 $("assessForm").onsubmit=e=>{e.preventDefault();const f=e.target;
   submit(f,"/api/assess","assessBtn","assessMsg","fGo",data=>{assessTitle=f.elements.title.value.trim();showPreview(data.preview);$("preview").scrollIntoView({behavior:"smooth",block:"start"})})};
 document.getElementById("lang").onclick=()=>{L=L==="ar"?"en":"ar";apply();extras();render();runEl.textContent=T[L].runT};

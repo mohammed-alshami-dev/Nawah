@@ -5,7 +5,7 @@ const { SECURE, ROOT } = require('./config');
 
 const { colorValue } = require('./repo');
 const { timing, stats } = require('./db');
-const { contrastText } = require('./views');
+const { contrastText, page, emptyState } = require('./views');
 
 const app = express();
 app.disable('x-powered-by');
@@ -81,11 +81,19 @@ app.use(require('./routes/leads').router);
 for (const name of ['landing', 'auth', 'signup', 'team', 'plan', 'admin', 'projects', 'notifications', 'attachments', 'dashboard', 'flow', 'sections']) app.use(require('./routes/' + name));
 
 // unknown paths and unexpected errors: generic pages, details only in the server log
-app.use((req, res) => res.status(404).send('Not found'));
+app.use((req, res) => {
+  const en = req.lang === 'en';
+  res.status(404).send(page(req, en ? 'Not found' : 'غير موجود', emptyState('404', en ? 'Not found' : 'الصفحة غير موجودة',
+    en ? 'Sorry, the page you are looking for does not exist.' : 'عذرًا، الصفحة التي تبحث عنها غير موجودة.', `<a class="btn" href="/">${en ? 'Back to home' : 'العودة إلى الرئيسية'}</a>`)));
+});
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   console.error('Unhandled error on', req.method, req.path, '-', err?.message);
   if (res.headersSent) return;
-  res.status(500).send('Something went wrong. Please try again.');
+  const en = req.lang === 'en';
+  try {
+    res.status(500).send(page(req, en ? 'Error' : 'خطأ', emptyState('warn', en ? 'Something went wrong.' : 'حدث خطأ ما.',
+      en ? 'Please try again.' : 'حاول مرة أخرى بعد قليل.', `<a class="btn" href="/">${en ? 'Try again' : 'حاول مرة أخرى'}</a>`)));
+  } catch { res.status(500).send('Something went wrong. Please try again.'); }
 });
 
 module.exports = { app };

@@ -49,9 +49,20 @@ function page(req, title, body) {
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(req.csrf)}"><button type="submit">${text(req, 'خروج')}</button></form></div></details>` : '';
   const brandName = ar ? 'نواة' : 'Nawah';
   return `<!doctype html><html lang="${lang}" dir="${ar ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(text(req, title))} — ${brandName}</title><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="stylesheet" href="/static/style.css?v=23"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=15" defer></script></head><body>
+<title>${esc(text(req, title))} — ${brandName}</title><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="stylesheet" href="/static/style.css?v=24"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=16" defer></script></head><body>
 <header class="topbar"><a class="brand" href="/" aria-label="${brandName}"><img class="brand-logo on-light" src="/static/nawah-mark.png" alt="" width="38" height="36"><img class="brand-logo on-dark" src="/static/nawah-mark-dark.png" alt="" width="38" height="36"><span>${brandName}</span></a>${links}<div class="tools">${bell}${themeBtn}${langLink}${userMenu}</div></header><div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div><main>${body}</main></body></html>`;
 }
+// a centred card for empty lists, missing pages and errors; icon is one of the names below or "404"
+const EMPTY_ICONS = {
+  bell: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/><path d="m14.5 4.5 1.5 1.5 3-3"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+  warn: '<path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17h.01"/>',
+};
+const emptyState = (icon, title, sub, action = '') => `<section class="card empty-state">${icon === '404'
+  ? '<div class="empty-art big">404<i></i></div>'
+  : `<div class="empty-art${icon === 'warn' ? ' warn' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${EMPTY_ICONS[icon]}</svg></div>`}<h1>${title}</h1><p class="mut">${sub}</p>${action}</section>`;
+// initial in a coloured circle (same colour as the person's chip)
+const avatar = (id, name) => `<span class="av ${id ? 'c' + (id % 6) : 'team'}" aria-hidden="true">${esc(String(name || '?').trim().charAt(0) || '?')}</span>`;
 const csrfField = (req) => `<input type="hidden" name="_csrf" value="${esc(req.csrf)}">`;
 const pill = (st, req) => `<span class="pill ${st}">${statusName(req, st)}</span>`;
 const contrastText = (hex) => {
@@ -70,4 +81,4 @@ const projectTabs = (req, info, to = '') => info.all.length > 1
   ? `<div class="tabs project-tabs" aria-label="${req.lang === 'en' ? 'Projects' : 'المشاريع'}">${info.all.map((p) => `<a class="${p.id === info.id ? 'on' : ''}" href="/project/${p.id}${to ? '?to=' + to : ''}">${esc(p.name)}</a>`).join('')}</div>` : '';
 const noProjectPage = (req) => page(req, 'الأقسام', `<section class="card"><h1>${text(req, 'لا يوجد مشروع بعد')}</h1><p class="mut">${text(req, 'لست عضوًا في أي فريق. اطلب من المدير إضافتك إلى فريق.')}</p></section>`);
 
-module.exports = { unitLabel, projectTabs, noProjectPage, esc, nowIso, fmt, chip, pill, page, csrfField, contrastText, dependencyPresentation, dependencyNoteMarkup };
+module.exports = { emptyState, avatar, unitLabel, projectTabs, noProjectPage, esc, nowIso, fmt, chip, pill, page, csrfField, contrastText, dependencyPresentation, dependencyNoteMarkup };

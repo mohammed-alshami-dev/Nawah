@@ -6,21 +6,21 @@
 <title>نواة — Nawah</title>
 <meta name="description" content="من فكرة مشروع التخرج إلى خطة عمل واضحة لفريقك. From graduation idea to a clear team workflow.">
 <link rel="icon" href="/static/nawah-mark.png" type="image/png">
-<link rel="stylesheet" href="/static/landing.css?v=4">
-<script src="/static/landing.js?v=3" defer></script>
+<link rel="stylesheet" href="/static/landing.css?v=5">
+<script src="/static/landing.js?v=4" defer></script>
 </head>
 <body>
-<header><div class="wrap nav">
-  <a class="logo" href="#top"><img class="on-light" src="/static/nawah-mark.png" alt="" width="36" height="34"><img class="on-dark" src="/static/nawah-mark-dark.png" alt="" width="36" height="34"><span data-i="brand"></span></a>
+<header><div class="nav">
+  <a class="logo" href="#top"><img class="on-light" src="/static/nawah-mark.png" alt="" width="34" height="32"><img class="on-dark" src="/static/nawah-mark-dark.png" alt="" width="34" height="32"><span data-i="brand"></span></a>
   <nav class="nav-links" aria-label="main">
     <a href="#how" data-i="nav1"></a><a href="#features" data-i="nav2"></a><a href="#faq" data-i="nav3"></a>
   </nav>
   <div class="tools">
+    <button class="lang" id="lang" type="button" aria-label="Switch language">EN</button>
     <button class="lang" id="theme" type="button">
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
-      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.500 17.500L5 19"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
     </button>
-    <button class="lang" id="lang" type="button" aria-label="Switch language">EN</button>
     <a class="login-link" href="/login" data-i="signin"></a>
     <a class="btn btn-accent" href="#idea" data-i="cta1"></a>
   </div>
@@ -28,83 +28,82 @@
 
 <main id="top">
 <div class="wrap hero">
-  <div>
-    <span class="eyebrow" data-i="eyebrow"></span>
-    <h1 data-i="h1"></h1>
-    <p class="lead" data-i="lead"></p>
-    <div class="cta"><a class="btn btn-accent" href="#idea" data-i="heroBtn"></a><a class="btn btn-ghost" href="#how" data-i="cta3"></a></div>
-    <p class="hint" data-i="heroNote"></p>
-  </div>
+  <span class="eyebrow" data-i="eyebrow"></span>
+  <h1 data-i="h1"></h1>
+  <p class="lead" data-i="lead"></p>
+  <div class="cta"><a class="btn btn-accent" href="#idea" data-i="heroBtn"></a><a class="btn btn-ghost" href="#live" data-i="cta3"></a></div>
   <div class="board" role="img" aria-label="Task board preview" data-al="boardAl">
-    <div class="board-top"><span data-i="bTitle"></span><span data-i="bProg"></span></div>
+    <div class="board-top"><h3 data-i="bHead"></h3><span><span data-i="bTitle"></span> · <b data-i="bProg"></b></span></div>
     <div class="cols">
       <div class="col"><h4><span class="dot d-todo"></span><span data-i="sTodo"></span></h4>
-        <div class="task"><b data-i="t1"></b><div class="meta"><span class="dep" data-i="dep1"></span><span class="av">S</span></div></div>
+        <div class="task"><b data-i="t1"></b><span class="dep" data-i="dep1"></span><span class="who" data-i="w1"></span></div>
       </div>
       <div class="col"><h4><span class="dot d-doing"></span><span data-i="sDoing"></span></h4>
-        <div class="task"><b data-i="t2"></b><div class="meta"><span data-i="own"></span><span class="av">A</span></div></div>
-        <div class="task"><b data-i="t3"></b><div class="meta"><span data-i="own"></span><span class="av">M</span></div></div>
+        <div class="task"><b data-i="t2"></b><span class="who" data-i="w2"></span></div>
+        <div class="task"><b data-i="t3"></b><span class="who" data-i="w3"></span></div>
       </div>
       <div class="col"><h4><span class="dot d-done"></span><span data-i="sDone"></span></h4>
-        <div class="task"><b data-i="t4"></b><div class="meta"><span data-i="own"></span><span class="av">L</span></div></div>
+        <div class="task"><b data-i="t4"></b><span class="who" data-i="w4"></span></div>
       </div>
     </div>
   </div>
 </div>
 
 <section id="idea"><div class="wrap">
-  <h2 class="center" data-i="iT"></h2><p class="sub center" data-i="iS"></p>
-  <div class="lead-card">
-    <form id="assessForm" class="lead-form" novalidate>
-      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <label><span data-i="fTitle"></span><input name="title" maxlength="80" required></label>
-      <label><span data-i="fDesc"></span><textarea name="description" rows="5" minlength="30" maxlength="2000" required></textarea></label>
-      <div class="row2">
-        <label><span data-i="fWeeks"></span><input type="number" name="weeks" min="2" max="60" required></label>
-        <label><span data-i="fSize"></span><select name="size"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
-      </div>
-      <fieldset class="spec"><legend data-i="fSpec"></legend><div id="specs" class="specs"></div></fieldset>
-      <label><span data-i="fTech"></span><input name="tech" maxlength="300"></label>
-      <p class="hint" data-i="fNote"></p>
-      <label class="r"><input type="checkbox" name="consent" value="1" required><span data-i="fConsent"></span></label>
-      <p class="form-msg" id="assessMsg" role="alert"></p>
-      <button class="btn btn-accent" type="submit" id="assessBtn" data-i="fGo"></button>
-    </form>
-    <div id="preview" hidden>
-      <span class="tag" data-i="pTag"></span>
+  <h2 data-i="iT"></h2><p class="sub" data-i="iS"></p>
+  <div class="lead-grid">
+    <div class="lead-card">
+      <form id="assessForm" class="lead-form" novalidate>
+        <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <label><span data-i="fTitle"></span><input name="title" maxlength="80" required data-ph="phTitle"></label>
+        <label><span data-i="fDesc"></span><textarea name="description" rows="3" minlength="30" maxlength="2000" required placeholder="…"></textarea></label>
+        <div class="row2">
+          <label><span data-i="fWeeks"></span><input type="number" name="weeks" min="2" max="60" required placeholder="12"></label>
+          <label><span data-i="fSize"></span><select name="size"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        </div>
+        <fieldset class="spec"><legend data-i="fSpec"></legend><div id="specs" class="specs"></div></fieldset>
+        <label><span data-i="fTech"></span><input name="tech" maxlength="300" placeholder="…"></label>
+        <label class="r"><input type="checkbox" name="consent" value="1" required><span data-i="fConsent"></span></label>
+        <p class="form-msg" id="assessMsg" role="alert"></p>
+        <button class="btn btn-accent" type="submit" id="assessBtn" data-i="fGo"></button>
+        <p class="note" data-i="fNote"></p>
+      </form>
+    </div>
+    <div class="pv-card sample" id="preview" aria-live="polite">
+      <div class="pv-tags"><span class="tag" data-i="pTag"></span><span class="tag grey only-sample" data-i="demoTag"></span></div>
       <h3 id="pTitle"></h3>
-      <div class="pbadges"><span class="pill" id="pFeas"></span><span class="pill todo" id="pWeeks"></span><span class="pill todo" id="pCount"></span></div>
+      <div class="pbadges"><span class="pill" id="pFeas"></span><span class="pill" id="pWeeks"></span><span class="pill only-real" id="pCount"></span></div>
       <p id="pSummary"></p>
       <h4 data-i="pPhases"></h4><ol id="pPhaseList" class="plist"></ol>
-      <h4 data-i="pFirst"></h4><ul id="pTasks" class="plist"></ul>
+      <h4 id="pTasksHead" data-i="pFirst"></h4><ul id="pTasks" class="plist"></ul>
       <div class="plocked" id="pLocked"></div>
-      <div class="pcta"><h3 data-i="rT"></h3><p data-i="rS"></p><a class="btn btn-accent" href="/register" data-i="rGo"></a></div>
+      <div class="pcta"><h3 data-i="rT"></h3><p class="only-real" data-i="rS"></p><a class="btn btn-accent" id="pGo" href="/register" data-i="rGo"></a><p class="demo-note only-sample" data-i="hint"></p></div>
     </div>
   </div>
 </div></section>
 
 <section id="live"><div class="wrap">
-  <h2 class="center" data-i="wT"></h2><p class="sub center" data-i="wS"></p>
+  <h2 data-i="wT"></h2><p class="sub" data-i="wS"></p>
   <div class="win" role="img" data-al="wAl">
-    <div class="win-bar"><span class="lights"><i></i><i></i><i></i></span><span>workflow · graduation-project.json</span><span class="run" id="runlbl">running</span></div>
+    <div class="win-bar"><span class="file"><span class="lights"><i></i><i></i><i></i></span><span>workflow · graduation-project.json</span></span><span class="run" id="runlbl">running</span></div>
     <div class="canvas" id="canvas">
-      <svg viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true">
-        <path id="p-idea-ver" d="M120 56H400"/><path id="p-ver-ai" d="M400 56H680"/>
-        <path id="p-ver-hub" d="M400 56V200"/>
-        <path id="p-hub-roles" d="M400 200C400 280 120 260 120 344"/>
-        <path id="p-hub-tasks" d="M400 200V344"/>
-        <path id="p-hub-deps" d="M400 200C400 280 680 260 680 344"/>
-        <circle class="pk" r="5"><animateMotion dur="3.2s" repeatCount="indefinite" path="M120 56H400V200"/></circle>
-        <circle class="pk" r="5"><animateMotion dur="3.6s" begin="1s" repeatCount="indefinite" path="M400 200C400 280 120 260 120 344"/></circle>
-        <circle class="pk" r="5"><animateMotion dur="3s" begin="2s" repeatCount="indefinite" path="M400 200C400 280 680 260 680 344"/></circle>
+      <svg viewBox="0 0 1000 380" preserveAspectRatio="none" aria-hidden="true">
+        <path id="p-idea-ver" d="M200 61H500"/><path id="p-ver-ai" d="M500 61H800"/>
+        <path id="p-ver-hub" d="M500 61V190"/>
+        <path id="p-hub-tasks" d="M500 190V319"/>
+        <path id="p-hub-roles" d="M500 319H200"/>
+        <path id="p-hub-deps" d="M500 319H800"/>
+        <circle class="pk" r="5"><animateMotion dur="3.2s" repeatCount="indefinite" path="M200 61H500V190"/></circle>
+        <circle class="pk" r="5"><animateMotion dur="3.6s" begin="1s" repeatCount="indefinite" path="M500 190V319H200"/></circle>
+        <circle class="pk" r="5"><animateMotion dur="3s" begin="2s" repeatCount="indefinite" path="M500 190V319H800"/></circle>
       </svg>
-      <div class="node" id="n-idea"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg></span><div class="nm"><span data-i="n1"></span><small data-i="n1s"></small></div></div>
-      <div class="node" id="n-ver"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div class="nm"><span data-i="n2"></span><small data-i="n2s"></small></div></div>
+      <div class="node" id="n-idea"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span><div class="nm"><span data-i="n1"></span><small data-i="n1s"></small></div></div>
+      <div class="node" id="n-ver"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><div class="nm"><span data-i="n2"></span><small data-i="n2s"></small></div></div>
       <div class="node" id="n-ai"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg></span><div class="nm"><span data-i="n3"></span><small data-i="n3s"></small></div></div>
-      <div class="node hub" id="n-hub"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/></svg></span><div class="nm"><span data-i="brand"></span><small data-i="n4s"></small></div></div>
-      <div class="node" id="n-roles"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a3.5 3.5 0 0 1 0 7"/></svg></span><div class="nm"><span data-i="n5"></span><small data-i="n5s"></small></div></div>
-      <div class="node" id="n-tasks"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg></span><div class="nm"><span data-i="n6"></span><small data-i="n6s"></small></div></div>
-      <div class="node" id="n-deps"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></svg></span><div class="nm"><span data-i="n7"></span><small data-i="n7s"></small></div></div>
+      <div class="node hub" id="n-hub"><div class="nm"><span data-i="brand"></span><small data-i="n4s"></small></div></div>
+      <div class="node" id="n-roles"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><div class="nm"><span data-i="n5"></span><small data-i="n5s"></small></div></div>
+      <div class="node" id="n-tasks"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg></span><div class="nm"><span data-i="n6"></span><small data-i="n6s"></small></div></div>
+      <div class="node" id="n-deps"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><div class="nm"><span data-i="n7"></span><small data-i="n7s"></small></div></div>
     </div>
     <div class="logs" id="logs" aria-live="off"></div>
   </div>
@@ -123,11 +122,12 @@
 <section id="deps"><div class="wrap">
   <h2 data-i="dT"></h2><p class="sub" data-i="dS"></p>
   <div class="dgrid" id="dgrid"></div>
+  <div class="dlegend"><span><i class="lg-pre"></i><span data-i="need"></span></span><span><i class="lg-post"></i><span data-i="blocks"></span></span><span><i></i><span data-i="none"></span></span></div>
   <div class="dinfo" id="dinfo" aria-live="polite"></div>
 </div></section>
 
 <section id="roles"><div class="wrap">
-  <h2 data-i="rT"></h2><p class="sub" data-i="rS"></p>
+  <h2 data-i="roT"></h2><p class="sub" data-i="roS"></p>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="panel" id="panel" role="tabpanel"></div>
 </div></section>
@@ -135,20 +135,21 @@
 <section id="compare"><div class="wrap">
   <h2 data-i="cT"></h2><p class="sub" data-i="cS"></p>
   <div class="vs">
-    <div class="chat"><h3 data-i="before"></h3><div id="msgs"></div></div>
     <div class="after"><h3 data-i="after"></h3><div id="rows"></div></div>
+    <div class="chat"><h3 data-i="before"></h3><div id="msgs"></div></div>
   </div>
 </div></section>
 
 <section id="features"><div class="wrap">
   <h2 data-i="fT"></h2><p class="sub" data-i="fS"></p>
   <div class="feats">
-    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg><h3 data-i="f1t"></h3><p data-i="f1p"></p></div>
-    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><h3 data-i="f2t"></h3><p data-i="f2p"></p></div>
-    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a3.5 3.5 0 0 1 0 7M22 21c0-3-1.5-5-4-5.7"/></svg><h3 data-i="f3t"></h3><p data-i="f3p"></p></div>
-    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></svg><h3 data-i="f4t"></h3><p data-i="f4p"></p></div>
-    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><h3 data-i="f5t"></h3><p data-i="f5p"></p></div>
-    <div class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><h3 data-i="f6t"></h3><p data-i="f6p"></p></div>
+    <div class="feat big"><span class="tag" data-i="aiTag"></span><h3 data-i="f1t"></h3><p data-i="f1p"></p>
+      <div class="donut" role="img" data-al="donutAl"><svg viewBox="0 0 130 130" aria-hidden="true"><circle class="track" cx="65" cy="65" r="52"/><circle class="val" cx="65" cy="65" r="52" pathLength="100" stroke-dasharray="82 100"/></svg><b data-i="donut"></b></div></div>
+    <div class="feat"><span class="fic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><h3 data-i="f2t"></h3><p data-i="f2p"></p></div>
+    <div class="feat"><span class="fic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><h3 data-i="f3t"></h3><p data-i="f3p"></p></div>
+    <div class="feat"><span class="fic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><h3 data-i="f4t"></h3><p data-i="f4p"></p></div>
+    <div class="feat"><span class="fic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><h3 data-i="f5t"></h3><p data-i="f5p"></p></div>
+    <div class="feat wide"><span class="fic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg></span><h3 data-i="f6t"></h3><p data-i="f6p"></p></div>
   </div>
 </div></section>
 
@@ -161,6 +162,10 @@
   <a class="btn btn-accent" href="#idea" data-i="bandBtn"></a>
 </div></div></section>
 </main>
-<footer><div class="wrap">© 2026 <span data-i="brand"></span> · <span data-i="foot"></span></div></footer>
+<footer><div class="wrap">
+  <a class="flogo" href="#top"><img class="on-light" src="/static/nawah-mark.png" alt="" width="32" height="30"><img class="on-dark" src="/static/nawah-mark-dark.png" alt="" width="32" height="30"><span data-i="brand"></span></a>
+  <div class="flinks"><a href="#how" data-i="nav1"></a><a href="#features" data-i="nav2"></a><a href="#faq" data-i="nav3"></a><a href="/login" data-i="signin"></a></div>
+  <div>© 2026 <span data-i="brand"></span> · <span data-i="foot"></span></div>
+</div></footer>
 </body>
 </html>

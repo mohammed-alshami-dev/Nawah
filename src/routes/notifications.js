@@ -3,7 +3,7 @@ const { needLogin, needCsrf } = require('../auth');
 const { db } = require('../db');
 const { text } = require('../i18n');
 const { notificationText } = require('../notifications');
-const { esc, fmt, page, csrfField } = require('../views');
+const { esc, fmt, page, csrfField, emptyState, avatar } = require('../views');
 
 const router = express.Router();
 const PAGE = 30;
@@ -20,9 +20,9 @@ router.get('/notifications', needLogin, async (req, res) => {
     WHERE n.user_id=? ${before ? 'AND n.id<?' : ''} ORDER BY n.id DESC LIMIT ?`).all(...(before ? [req.user.id, before, PAGE + 1] : [req.user.id, PAGE + 1]));
   const more = rows.length > PAGE; const list = rows.slice(0, PAGE);
   const unread = (await db.prepare('SELECT COUNT(*) n FROM notifications WHERE user_id=? AND read_at IS NULL').get(req.user.id)).n;
-  const items = list.map((n) => `<li class="notif${n.read_at ? '' : ' unread'}"><a href="/notifications/${n.id}/open"><span class="notif-text">${esc(notificationText(req, n))}</span><span class="mut notif-time">${esc(fmt(n.created_at, req.lang))}</span></a></li>`).join('');
+  const items = list.map((n) => `<li class="notif${n.read_at ? '' : ' unread'}"><a href="/notifications/${n.id}/open">${avatar(n.actor_id, n.actor_name)}<span class="notif-text">${esc(notificationText(req, n))}</span><span class="mut notif-time">${esc(fmt(n.created_at, req.lang))}</span></a></li>`).join('');
   const body = `<section class="notifications-page"><div class="notif-head"><h1>${text(req, 'الإشعارات')}</h1>${unread ? `<form method="post" action="/notifications/read-all">${csrfField(req)}<button class="btn ghost" type="submit">${text(req, 'تحديد الكل كمقروء')}</button></form>` : ''}</div>
-    ${items ? `<ul class="notif-list card">${items}</ul>` : `<p class="empty">${text(req, 'لا توجد إشعارات.')}</p>`}
+    ${items ? `<ul class="notif-list card">${items}</ul>` : emptyState('bell', text(req, 'لا توجد إشعارات.'), req.lang === 'en' ? 'We will let you know when something new happens.' : 'سنقوم بإشعارك عند وجود أي جديد.')}
     ${more ? `<p><a class="btn ghost" href="/notifications?before=${list[list.length - 1].id}">${text(req, 'عرض الأقدم')}</a></p>` : ''}</section>`;
   res.send(page(req, 'الإشعارات', body));
 });

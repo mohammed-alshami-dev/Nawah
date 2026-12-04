@@ -53,7 +53,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
     }));
   }
   let h = `<p class="crumb"><a href="/">${text(req, '← كل الأقسام')}</a> · ${text(req, 'الوحدة')} ${s.unit}: ${unitLabel(req, s.unit, unitNames)}</p>${dependencyNoteMarkup(req, dependencyPresentationForSection, true)}
-  <form id="section-form" class="section-form" method="post" action="/sections/${s.id}/save-all" data-baseline="${esc(JSON.stringify({ content: s.content, status: s.status, mode: s.edit_mode, editor: s.editor_id == null ? '' : String(s.editor_id) }))}">${csrfField(req)}
+  <div class="sec-layout"><div class="sec-main"><form id="section-form" class="section-form" method="post" action="/sections/${s.id}/save-all" data-baseline="${esc(JSON.stringify({ content: s.content, status: s.status, mode: s.edit_mode, editor: s.editor_id == null ? '' : String(s.editor_id) }))}">${csrfField(req)}
   <section class="card"><div class="top"><h1>${esc(text(req, s.title))}</h1>${pill(s.status, req)}</div>
   <p class="meta2">${text(req, 'المسؤول:')} ${chip(owner, req.lang)}${s.edit_mode === 'team' && owner ? ` · ${text(req, 'التعديل مفتوح للفريق')}` : ''}${s.edit_mode === 'person' ? ` · ${text(req, 'يشاركه التعديل:')} ${chip(U[s.editor_id], req.lang)}` : ''}${s.updated_at ? ` · ${text(req, 'آخر تعديل')} ${esc(fmt(s.updated_at, req.lang))} ${text(req, 'بواسطة')} ${esc(userName(req, U[s.updated_by]) || '')}` : ''}</p>
   ${s.hint ? `<p class="hint">💡 ${esc(text(req, s.hint))}</p>` : ''}`;
@@ -66,26 +66,29 @@ router.get('/sections/:id', needLogin, async (req, res) => {
     h += `<p class="lock">${text(req, '🔒 للعرض فقط. يمكنك كتابة تعليق في الأسفل.')}</p>`;
   }
   h += '</section>';
+  // the "who can edit" card sits in the side column; its fields still belong to the section form
+  let modeCard = '';
   if (manage && owner) {
     const others = (await projectMembers(s.project_id)).filter((u) => u.active && u.id !== s.owner_id);
-    h += `<section class="card"><h2>${text(req, 'من يمكنه تعديل هذا القسم؟')}</h2>
-    <label class="r"><input type="radio" name="mode" value="owner"${s.edit_mode === 'owner' ? ' checked' : ''}> ${text(req, 'أنا فقط')}</label>
-    <label class="r"><input type="radio" name="mode" value="team"${s.edit_mode === 'team' ? ' checked' : ''}> ${text(req, 'الفريق كله')}</label>
-    <label class="r"><input type="radio" name="mode" value="person"${s.edit_mode === 'person' ? ' checked' : ''}> ${text(req, 'شخص محدد:')}
-      <select name="editor">${others.map((u) => `<option value="${u.id}"${u.id === s.editor_id ? ' selected' : ''}>${esc(userName(req, u))}</option>`).join('')}</select></label>
+    modeCard = `<section class="card"><h2>${text(req, 'من يمكنه تعديل هذا القسم؟')}</h2>
+    <label class="r"><input type="radio" form="section-form" name="mode" value="owner"${s.edit_mode === 'owner' ? ' checked' : ''}> ${text(req, 'أنا فقط')}</label>
+    <label class="r"><input type="radio" form="section-form" name="mode" value="team"${s.edit_mode === 'team' ? ' checked' : ''}> ${text(req, 'الفريق كله')}</label>
+    <label class="r"><input type="radio" form="section-form" name="mode" value="person"${s.edit_mode === 'person' ? ' checked' : ''}> ${text(req, 'شخص محدد:')}
+      <select form="section-form" name="editor">${others.map((u) => `<option value="${u.id}"${u.id === s.editor_id ? ' selected' : ''}>${esc(userName(req, u))}</option>`).join('')}</select></label>
     </section>`;
   }
   h += `<section class="card" id="comments-card"><h2>${text(req, 'التعليقات')} (<span id="comment-count">${totalComments}</span>)</h2>${showAllComments ? '' : `<p class="mut older-note">${text(req, 'يظهر آخر 30 تعليقًا.')} <a href="/sections/${s.id}?comments=all">${text(req, 'عرض كل التعليقات')}</a></p>`}<div id="comments-list">${com.map((c) => `<div class="cm" data-comment-id="${c.id}"><div class="cmh">${chip(U[c.user_id], req.lang)}<span class="mut">${esc(fmt(c.created_at, req.lang))}</span>
     ${c.user_id === req.user.id ? `<span class="delete-comment"><button class="link" type="button" data-delete-comment="${c.id}" data-csrf="${esc(req.csrf)}">${text(req, 'حذف')}</button></span>` : ''}</div><p>${esc(commentText(c, req.lang))}</p></div>`).join('') || `<p class="mut" data-empty-comments>${text(req, 'لا توجد تعليقات.')}</p>`}</div>
   <label>${text(req, 'أضف تعليقًا')}<textarea id="comment-draft" name="comment" rows="3" maxlength="2000" placeholder="${text(req, 'ملاحظة أو اقتراح...')}"></textarea></label></section>
-  <div class="save-all-wrap save-toolbar"><span id="save-state" class="save-state" role="status" aria-live="polite">${text(req, 'لا توجد تغييرات غير محفوظة')}</span><button class="btn" type="submit" id="save-all">${text(req, 'حفظ التغييرات')}</button></div>`;
+  `;
+  const toolbar = `<div class="save-all-wrap save-toolbar"><span id="save-state" class="save-state" role="status" aria-live="polite">${text(req, 'لا توجد تغييرات غير محفوظة')}</span><button class="btn" type="submit" form="section-form" id="save-all">${text(req, 'حفظ التغييرات')}</button></div>`;
   // ---- files and links (separate forms, outside the main section form) ----
   const attachments = await db.prepare('SELECT id,kind,name,url,mime,size,user_id,created_at FROM attachments WHERE section_id=? ORDER BY id').all(s.id);
   const attMessages = { ok: ['ok', 'تمت الإضافة.'], deleted: ['ok', 'تم الحذف.'], type: ['err', 'نوع الملف غير مسموح أو محتواه لا يطابق امتداده.'], size: ['err', 'الملف أكبر من الحد المسموح.'],
     limit: ['err', 'وصلت لأقصى عدد مرفقات لهذا القسم.'], full: ['err', 'مساحة التخزين ممتلئة. تواصل مع المدير.'], link: ['err', 'الرابط غير صالح. استخدم رابط http أو https.'], invalid: ['err', 'تعذّر رفع الملف.'], denied: ['err', 'لا تملك صلاحية حذف هذا المرفق.'] };
   const att = attMessages[req.query.att];
   const maxMb = Math.round(A.MAX_FILE_BYTES / 1048576);
-  h += '</form>';
+  h += `</form></div><div class="sec-side">${modeCard}`;
   // the team leader decides who owns each task (members only); "planned for" shows who it was meant for
   const projectRow = await db.prepare('SELECT team_id FROM projects WHERE id=?').get(s.project_id);
   const leader = projectRow && await canPlan(req.user, projectRow.team_id);
@@ -115,7 +118,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
     <form method="post" action="/sections/${s.id}/links" class="att-form">${csrfField(req)}
       <label>${text(req, 'رابط لملف')}<input type="url" name="url" maxlength="500" placeholder="https://" required></label>
       <label>${text(req, 'عنوان (اختياري)')}<input name="title" maxlength="120"></label><button class="btn ghost" type="submit">${text(req, 'إضافة الرابط')}</button></form>
-  </div></section>`;
+  </div></section></div></div>${toolbar}`;
 
   res.send(page(req, s.title, h));
 });

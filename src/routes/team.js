@@ -9,7 +9,7 @@ const { invalidateUsers } = require('../repo');
 const { currentProject } = require('../projects');
 const A = require('../accounts');
 const M = require('../mail');
-const { esc, page, csrfField, projectTabs, noProjectPage } = require('../views');
+const { esc, page, csrfField, projectTabs, noProjectPage, avatar } = require('../views');
 
 const router = express.Router();
 const INVITE_MAILS_PER_TEAM_PER_DAY = 20;
@@ -38,7 +38,7 @@ router.get('/team', needLogin, async (req, res) => {
   const rows = list.map((u) => {
     const pending = Boolean(u.must_change_password);
     const own = manage && pending && u.invited_team_id === teamId;
-    return `<li class="member"><div class="member-main"><strong>${esc(userName(req, u))}</strong>
+    return `<li class="member">${avatar(u.id, userName(req, u))}<div class="member-main"><strong>${esc(userName(req, u))}</strong>
       <span class="mut">${[u.team_role === 'leader' ? text(req, 'قائد الفريق') : '', u.specialty ? text(req, A.SPECIALTIES[u.specialty] || '') : '', manage && u.email ? `<bdi dir="ltr">${esc(u.email)}</bdi>` : ''].filter(Boolean).join(' · ')}</span></div>
       <span class="pill ${pending ? 'todo' : 'done'}">${text(req, pending ? 'بانتظار الانضمام' : 'منضم')}</span>
       ${own ? `<div class="member-actions"><form method="post" action="/team/${teamId}/invites/${u.id}/resend">${csrfField(req)}<button class="link" type="submit">${text(req, 'إعادة إرسال الدعوة')}</button></form>
@@ -49,7 +49,7 @@ router.get('/team', needLogin, async (req, res) => {
   const planned = manage ? await db.prepare(`SELECT s.planned_name AS name, MAX(s.planned_specialty) AS specialty, COUNT(*) AS tasks FROM sections s JOIN projects p ON p.id=s.project_id
     WHERE p.team_id=? AND s.archived=0 AND s.owner_id IS NULL AND s.planned_name IS NOT NULL GROUP BY s.planned_name ORDER BY s.planned_name`).all(teamId) : [];
   const plannedCard = !planned.length ? '' : `<section class="card"><h2>${text(req, 'أعضاء في الخطة لم ينضموا بعد')}</h2><p class="mut">${text(req, 'اكتب بريد كل عضو وأرسل له الدعوة: تنتقل إليه مهامه تلقائيًا.')}</p>
-    <ul class="member-list">${planned.map((p) => `<li class="member"><div class="member-main"><strong>${esc(p.name)}</strong><span class="mut">${esc(text(req, A.SPECIALTIES[p.specialty] || ''))} · ${text(req, 'المهام')}: ${p.tasks}</span></div>
+    <ul class="member-list">${planned.map((p) => `<li class="member">${avatar(0, p.name)}<div class="member-main"><strong>${esc(p.name)}</strong><span class="mut">${esc(text(req, A.SPECIALTIES[p.specialty] || ''))} · ${text(req, 'المهام')}: ${p.tasks}</span></div>
       ${M.mailReady() ? `<form method="post" action="/team/${teamId}/invite-planned" class="planned-invite">${csrfField(req)}<input type="hidden" name="name" value="${esc(p.name)}"><input type="email" name="email" required maxlength="254" dir="ltr" placeholder="name@example.com" aria-label="${text(req, 'البريد الإلكتروني')}"><button class="btn" type="submit">${text(req, 'دعوة')}</button></form>` : ''}</li>`).join('')}</ul></section>`;
   const invite = !manage ? '' : `<section class="card"><h2>${text(req, 'دعوة زملاء الفريق')}</h2>
     ${!M.mailReady() ? `<p class="form-alert">${text(req, 'إرسال البريد غير مُعدّ بعد، لذلك الدعوات متوقفة.')}</p>`
@@ -60,7 +60,7 @@ router.get('/team', needLogin, async (req, res) => {
       <button class="btn" type="submit">${text(req, 'إرسال الدعوات')}</button></form>`}</section>`;
   res.send(page(req, 'فريقي', `${req.query.created ? `<p class="form-success" role="status">${text(req, 'تم تأكيد بريدك وإنشاء فريقك. ادعُ زملاءك الآن.')}</p>` : ''}
     ${results.length ? `<section class="card"><ul class="invite-results">${results.map((r) => `<li class="${r.code === 'invited' ? 'good' : 'bad'}"><bdi dir="ltr">${esc(r.email)}</bdi> — ${text(req, RESULTS[r.code])}</li>`).join('')}</ul></section>` : ''}
-    ${projectTabs(req, project)}${plannedCard}<section class="card"><h1>${esc(project.team_name)}</h1><p class="mut">${esc(project.name)} · ${list.length} ${text(req, 'أعضاء')}</p><ul class="member-list">${rows}</ul></section>${invite}`));
+    ${projectTabs(req, project)}<div class="split"><div><section class="card"><h1>${esc(project.team_name)}</h1><p class="mut">${esc(project.name)} · ${list.length} ${text(req, 'أعضاء')}</p><ul class="member-list">${rows}</ul></section>${plannedCard}</div>${invite ? `<div>${invite}</div>` : ''}</div>`));
 });
 
 // creates the account with a temporary password; it is removed again if the email cannot be sent
