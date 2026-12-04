@@ -11,15 +11,17 @@ const app = express();
 app.disable('x-powered-by');
 // behind Render/Heroku-style proxies set TRUST_PROXY=1 so req.ip is the real visitor (used by the login rate limit)
 if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+// Only these sites may show Nawah inside a frame (the portfolio runs it live in a project frame).
+// FRAME_ANCESTORS overrides the list; 'none' blocks framing completely, as before.
+const FRAME_ANCESTORS = process.env.FRAME_ANCESTORS || "'self' https://mohammed-portfolio-cts.pages.dev https://*.mohammed-portfolio-cts.pages.dev";
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'same-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   if (SECURE) res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors " + FRAME_ANCESTORS);
   next();
 });
 // SERVER_TIMING=1: adds a Server-Timing header (browser DevTools > Network > Timing) and logs slow requests

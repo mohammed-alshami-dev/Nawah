@@ -401,7 +401,9 @@ test('security: open redirect, headers, CSRF, session invalidation, password len
     // headers
     const res = await fetch(base + '/login');
     assert.match(res.headers.get('content-security-policy'), /script-src 'self'/);
-    assert.strictEqual(res.headers.get('x-frame-options'), 'DENY');
+    // framing: only the portfolio (and Nawah itself) may frame it
+    assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'self' https:\/\/mohammed-portfolio-cts\.pages\.dev /);
+    assert.doesNotMatch(res.headers.get('content-security-policy'), /frame-ancestors[^;]*\*(?!\.mohammed-portfolio-cts)/);
     assert.strictEqual(res.headers.get('cross-origin-opener-policy'), 'same-origin');
     assert.ok(res.headers.get('permissions-policy'));
     assert.strictEqual(res.headers.get('x-powered-by'), null);
