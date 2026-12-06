@@ -520,3 +520,22 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .mention-menu li{padding:8px 12px;border-radius:8px;cursor:pointer;font-size:14px}
 :root:root .mention-menu li[aria-selected="true"],:root:root .mention-menu li:hover{background:var(--st-done-bg);color:var(--st-done)}
 :root:root #comments-card{scroll-margin-top:120px}
+
+/* search */
+:root:root .search-form{display:flex;gap:10px;margin-top:12px}
+:root:root .search-form input{flex:1;min-height:46px;font-size:15px}
+:root:root .search-tip,:root:root .search-count{margin:12px 0 0;font-size:13px}
+:root:root .search-empty{margin:14px 0 0}
+:root:root .search-group{margin-top:18px}
+:root:root .search-group h2{font-size:16px;margin:0 4px 10px}
+:root:root .search-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+:root:root .search-list a{display:grid;gap:4px;padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-decoration:none;color:inherit}
+:root:root .search-list a:hover{border-color:var(--st-done)}
+:root:root .sr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+:root:root .sr-meta{font-size:12px}
+:root:root .sr-snip{margin:2px 0 0;font-size:13.5px;line-height:1.8;color:var(--muted);overflow-wrap:anywhere}
+:root:root .search-list mark{background:#ffe98a;color:#1a2238;border-radius:3px;padding:0 1px}
+:root[data-theme="dark"]:root .search-list mark{background:#8a6d00;color:#fff}
+:root:root .cm:target{outline:2px solid var(--st-done);outline-offset:4px;border-radius:10px}
+:root:root .cm{scroll-margin-top:120px}
+@media(max-width:560px){:root:root .search-form{flex-direction:column}}

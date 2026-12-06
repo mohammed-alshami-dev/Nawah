@@ -386,3 +386,13 @@
   document.addEventListener('click', go, true);
   document.addEventListener('keydown', go, true);
 })();
+
+// "/" anywhere (outside a text field) opens search
+document.addEventListener('keydown', (event) => {
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+  const t = event.target;
+  if (t.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  const field = document.querySelector('.search-form input[name="q"]');
+  event.preventDefault();
+  if (field) field.focus(); else if (document.querySelector('.search-tool')) location.href = '/search';
+});
