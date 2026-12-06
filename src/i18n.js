@@ -75,6 +75,18 @@ Object.assign(EN, {
   'تضمين المهمة':'Include task','المهمة':'Task','يعتمد على:':'Depends on:','اعتماد الخطة':'Approve plan',
   'ابنوا خطة المشروع':'Build your project plan','يسألك المساعد عن الفكرة، ثم يقترح المراحل والمهام والاعتماديات لتراجعها.':'The assistant asks about your idea, then proposes phases, tasks and dependencies for you to review.','ابدأ مع المساعد':'Start with the assistant','ستظهر المهام هنا بعد أن يعتمد قائد الفريق خطة المشروع.':'Tasks will appear here once the team leader approves a project plan.',
 });
+Object.assign(EN, {
+  'مشرف المشروع':'Project supervisor','بريد المشرف':'Supervisor email','دعوة المشرف':'Invite supervisor','للمشروع مشرفان بالفعل':'This project already has two supervisors',
+  'إزالة':'Remove','إزالة المشرف من المشروع؟':'Remove the supervisor from this project?',
+  'ادعُ الدكتور المشرف: يطّلع على كل الأقسام والملفات، ويعلّق، ويعتمد الأقسام أو يطلب تعديلات، ولا يعدّل شيئًا. لا يُحسب من عدد الفريق.':'Invite your supervisor: they can read every section and file, comment, and approve sections or ask for changes, but never edit. They do not count toward the team size.',
+  'مراجعة المشرف':'Supervisor review','الفريق ينتظر مراجعتك لهذا القسم.':'The team is waiting for your review of this section.','ملاحظة للفريق':'Note to the team',
+  'مطلوبة عند طلب التعديلات، واختيارية عند الاعتماد.':'Required when asking for changes, optional when approving.','اعتماد القسم':'Approve section','طلب تعديلات':'Ask for changes',
+  'تم اعتماد القسم وإبلاغ الفريق.':'Section approved and the team was told.','أُرسل طلب التعديلات إلى الفريق.':'Your request for changes was sent to the team.','اكتب للفريق ما الذي يحتاج إلى تعديل.':'Tell the team what needs to change.',
+  'مراجعة الأقسام لمشرف المشروع فقط.':'Only the project supervisor can review sections.','اعتمده المشرف':'Approved by supervisor','عُدّل بعد الاعتماد':'Changed after approval','المشرف طلب تعديلات':'Supervisor asked for changes',
+  '🔒 أنت مشرف المشروع: تقرأ وتعلّق، وتعتمد القسم أو تطلب تعديلات من بطاقة المراجعة.':'🔒 You supervise this project: read, comment, and approve or ask for changes from the review card.',
+  'المشرف يطّلع على الملفات ولا يضيفها.':'Supervisors can open files but not add them.','بانتظار مراجعتك':'Waiting for your review',
+  'أنت مشرف هذا المشروع: تطّلع على كل الأقسام، وتعلّق عليها، وتعتمد الأقسام الجاهزة أو تطلب تعديلات.':'You supervise this project: read every section, comment, and approve finished sections or ask for changes.',
+});
 const unitName = (req, n) => req.lang === 'en' ? enText(UNITS[n]) : UNITS[n];
 const statusName = (req, status) => req.lang === 'en' ? enText(STATUS[status] || status) : STATUS[status] || status;
 const userName = (req, user) => user && req.lang === 'en' ? enText(user.name) : user?.name;

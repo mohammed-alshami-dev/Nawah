@@ -3,13 +3,16 @@ const { text, enText, statusName } = require('./i18n');
 
 const nowIso = () => new Date().toISOString();
 
+// the supervisor hears only about sections that wait for them, and about other supervisors' reviews
+const forSupervisor = (type, data) => (type === 'status' && data.to === 'review') || type === 'review';
+
 // everyone in the team that owns the section's project (except the person who did it)
 async function notifyProject(conn, { projectId, actorId, type, sectionId, data = {} }) {
   if (!projectId) return;
   await conn.prepare(`INSERT INTO notifications(user_id,type,section_id,actor_id,data,created_at)
     SELECT tm.user_id, ?, ?, ?, ?, ? FROM projects p
     JOIN team_members tm ON tm.team_id=p.team_id JOIN users u ON u.id=tm.user_id AND u.active=1
-    WHERE p.id=? AND tm.user_id<>?`).run(type, sectionId, actorId, JSON.stringify(data), nowIso(), projectId, actorId);
+    WHERE p.id=? AND tm.user_id<>? AND (tm.role<>'supervisor' OR ?)`).run(type, sectionId, actorId, JSON.stringify(data), nowIso(), projectId, actorId, forSupervisor(type, data));
 }
 // one person (skipped when it is the actor or nobody)
 async function notifyUser(conn, { userId, actorId, type, sectionId, data = {} }) {
@@ -48,7 +51,12 @@ function notificationText(req, n) {
       ? (en ? `${actor} added a link “${name}” to ${t}` : `${actor} — إضافة رابط ${q(name)} إلى ${t}`)
       : (en ? `${actor} added a file “${name}” to ${t}` : `${actor} — إضافة ملف ${q(name)} إلى ${t}`);
   }
-  if (n.type === 'assigned') return en ? `${actor} assigned ${t} to you` : `${actor} — أسند إليك ${t}`;
+  if (n.type === 'review') {
+    return d.decision === 'approved'
+      ? (en ? `${actor} (supervisor) approved ${t}` : `${actor} (المشرف) — اعتماد ${t}`)
+      : (en ? `${actor} (supervisor) asked for changes to ${t}` : `${actor} (المشرف) — طلب تعديلات على ${t}`);
+  }
+  if (n.type === 'assigned')return en ? `${actor} assigned ${t} to you` : `${actor} — أسند إليك ${t}`;
   if (n.type === 'comment_added') return en ? `${actor} commented on ${t}` : `${actor} — تعليق جديد على ${t}`;
   if (n.type === 'comment_deleted') return en ? `${actor} deleted a comment on ${t}` : `${actor} — حذف تعليق من ${t}`;
   return en ? `${actor} updated ${t}` : `${actor} — تحديث ${t}`;

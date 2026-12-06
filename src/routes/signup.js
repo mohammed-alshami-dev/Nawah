@@ -162,12 +162,16 @@ const FIRST_ERRORS = {
   invalid: 'اكتب اسمك واختر تخصصك.', short: 'كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا.', match: 'كلمتا المرور غير متطابقتين.',
   same: 'اختر كلمة مرور مختلفة عن الكلمة المؤقتة.',
 };
-router.get('/first-login', needLogin, (req, res) => {
+// an invited supervisor is not a student: no speciality to choose
+const invitedAsSupervisor = async (userId) => Boolean(await db.prepare(`SELECT 1 AS ok FROM users u JOIN team_members tm ON tm.user_id=u.id AND tm.team_id=u.invited_team_id
+  WHERE u.id=? AND tm.role='supervisor'`).get(userId));
+router.get('/first-login', needLogin, async (req, res) => {
   if (!req.user.mustChange) return res.redirect('/');
+  const supervisor = await invitedAsSupervisor(req.user.id);
   res.send(card(req, 'أكمل حسابك', 'غيّر كلمة المرور المؤقتة قبل المتابعة.', `${A.alertBox(req, FIRST_ERRORS[req.query.e])}
   <form class="auth-form" method="post" action="/first-login">${csrfField(req)}
   ${A.field(req, 'الاسم الكامل', 'name="name" maxlength="80" required autocomplete="name"')}
-  ${A.specialtySelect(req)}
+  ${supervisor ? '' : A.specialtySelect(req)}
   ${A.passwordField(req, 'new-password', 'new', 'كلمة السر الجديدة')}
   ${A.passwordField(req, 'confirm-password', 'confirm', 'تأكيد كلمة السر', { match: true })}
   <button class="btn auth-submit" type="submit">${text(req, 'حفظ والمتابعة')}</button></form>`));
@@ -176,7 +180,7 @@ router.post('/first-login', needLogin, needCsrf, async (req, res) => {
   if (!req.user.mustChange) return res.redirect('/');
   const fail = (code) => res.redirect('/first-login?e=' + code);
   const name = A.cleanLabel(req.body.name), specialty = Object.hasOwn(A.SPECIALTIES, req.body.specialty) ? req.body.specialty : '';
-  if (!name || !specialty) return fail('invalid');
+  if (!name || (!specialty && !(await invitedAsSupervisor(req.user.id)))) return fail('invalid');
   const password = String(req.body.new || '');
   const problem = A.passwordProblem(password, String(req.body.confirm || ''));
   if (problem) return fail(problem);

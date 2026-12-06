@@ -130,6 +130,10 @@ ALTER TABLE plan_drafts ADD COLUMN IF NOT EXISTS roster TEXT;
 -- a task planned for a member who has not joined yet: it moves to them when the leader invites them
 ALTER TABLE sections ADD COLUMN IF NOT EXISTS planned_name TEXT;
 ALTER TABLE sections ADD COLUMN IF NOT EXISTS planned_specialty TEXT;
+-- the supervisor (team_members.role='supervisor') reads everything, comments, and approves or sends back a section
+ALTER TABLE sections ADD COLUMN IF NOT EXISTS review_state TEXT;
+ALTER TABLE sections ADD COLUMN IF NOT EXISTS reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE sections ADD COLUMN IF NOT EXISTS reviewed_at TEXT;
 `);
 }
 

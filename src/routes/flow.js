@@ -31,7 +31,7 @@ router.get('/flow', needLogin, async (req, res) => {
   const order = { ready: 0, draft: 1, waiting: 2 };
   const mine = all.filter((x) => x.owner_id === req.user.id && x.status !== 'done')
     .sort((a, b) => order[flow.get(a.id).state] - order[flow.get(b.id).state] || flow.get(a.id).stage - flow.get(b.id).stage || a.unit - b.unit || a.pos - b.pos);
-  const nextHtml = `<section class="card flow-next"><h2>${text(req, 'خطواتي القادمة')}</h2>${mine.length ? `<ul>${mine.map((x) => `<li class="state-${flow.get(x.id).state}"><a href="/sections/${x.id}"><strong>${title(x)}</strong><span>${esc(stateLabel(x))}</span></a>${pill(x.status, req)}</li>`).join('')}</ul>` : `<p class="mut">${text(req, 'لا توجد خطوات قادمة، كل أقسامك مكتملة.')}</p>`}</section>`;
+  const nextHtml = project.team_role === 'supervisor' ? '' : `<section class="card flow-next"><h2>${text(req, 'خطواتي القادمة')}</h2>${mine.length ? `<ul>${mine.map((x) => `<li class="state-${flow.get(x.id).state}"><a href="/sections/${x.id}"><strong>${title(x)}</strong><span>${esc(stateLabel(x))}</span></a>${pill(x.status, req)}</li>`).join('')}</ul>` : `<p class="mut">${text(req, 'لا توجد خطوات قادمة، كل أقسامك مكتملة.')}</p>`}</section>`;
 
   const linked = all.filter((x) => flow.get(x.id).linked), free = all.filter((x) => !flow.get(x.id).linked);
   const maxStage = linked.reduce((m, x) => Math.max(m, flow.get(x.id).stage), 0);

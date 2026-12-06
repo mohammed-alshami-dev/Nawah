@@ -396,3 +396,13 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root[data-theme="dark"]:root .brand-logo,:root[data-theme="dark"]:root .login-brand img{filter:none}
 :root:root .empty-art.big{display:flex;align-items:baseline;justify-content:center;width:max-content;max-width:100%;margin:0 auto 18px}
 @media(max-width:760px){:root:root header.topbar{position:relative;top:0}:root:root .mainnav{flex-wrap:nowrap;justify-content:flex-start}:root:root .network-status{top:0}}
+
+/* supervisor review */
+:root:root .review-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;margin-inline-end:6px}
+:root:root .review-badge.ok{background:var(--st-done-bg);color:var(--st-done)}
+:root:root .review-badge.changes{background:var(--st-doing-bg);color:var(--st-doing)}
+:root:root .review-badge.warn{background:var(--st-review-bg);color:var(--st-review)}
+:root:root .meta2+.review-badge{margin-top:2px}
+:root:root .review-form textarea{width:100%}
+:root:root .review-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+:root:root .review-actions .btn{flex:1 1 140px}

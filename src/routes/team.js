@@ -13,6 +13,7 @@ const { esc, page, csrfField, projectTabs, noProjectPage, avatar } = require('..
 
 const router = express.Router();
 const INVITE_MAILS_PER_TEAM_PER_DAY = 20;
+const MAX_SUPERVISORS = 2;
 
 const membership = (teamId, userId) => db.prepare('SELECT role FROM team_members WHERE team_id=? AND user_id=?').get(teamId, userId);
 async function canInvite(user, teamId) {
@@ -20,11 +21,13 @@ async function canInvite(user, teamId) {
   return (await membership(teamId, user.id))?.role === 'leader';
 }
 const members = (teamId) => db.prepare(`SELECT u.id,u.name,u.email,u.specialty,u.active,u.must_change_password,u.invited_team_id,tm.role AS team_role
-  FROM users u JOIN team_members tm ON tm.user_id=u.id WHERE tm.team_id=? ORDER BY CASE tm.role WHEN 'leader' THEN 0 ELSE 1 END, u.id`).all(teamId);
+  FROM users u JOIN team_members tm ON tm.user_id=u.id WHERE tm.team_id=? ORDER BY CASE tm.role WHEN 'leader' THEN 0 WHEN 'supervisor' THEN 2 ELSE 1 END, u.id`).all(teamId);
+// the supervisor is not a student: never counted in the team size
+const students = (list) => list.filter((u) => u.team_role !== 'supervisor');
 
 const RESULTS = {
   invited: 'أُرسلت الدعوة', member: 'عضو في الفريق بالفعل', full: 'اكتمل عدد الفريق', limit: 'بلغ الفريق حد الدعوات اليومي',
-  mail: 'تعذّر إرسال البريد', bad: 'بريد غير صالح', blocked: 'تعذّرت دعوة هذا البريد',
+  mail: 'تعذّر إرسال البريد', bad: 'بريد غير صالح', blocked: 'تعذّرت دعوة هذا البريد', supfull: 'للمشروع مشرفان بالفعل',
 };
 const flashes = new Map(); // one-time invitation results, kept server-side so addresses never travel in the URL
 
@@ -39,12 +42,14 @@ router.get('/team', needLogin, async (req, res) => {
     const pending = Boolean(u.must_change_password);
     const own = manage && pending && u.invited_team_id === teamId;
     return `<li class="member">${avatar(u.id, userName(req, u))}<div class="member-main"><strong>${esc(userName(req, u))}</strong>
-      <span class="mut">${[u.team_role === 'leader' ? text(req, 'قائد الفريق') : '', u.specialty ? text(req, A.SPECIALTIES[u.specialty] || '') : '', manage && u.email ? `<bdi dir="ltr">${esc(u.email)}</bdi>` : ''].filter(Boolean).join(' · ')}</span></div>
+      <span class="mut">${[u.team_role === 'leader' ? text(req, 'قائد الفريق') : u.team_role === 'supervisor' ? text(req, 'مشرف المشروع') : '', u.team_role !== 'supervisor' && u.specialty ? text(req, A.SPECIALTIES[u.specialty] || '') : '', manage && u.email ? `<bdi dir="ltr">${esc(u.email)}</bdi>` : ''].filter(Boolean).join(' · ')}</span></div>
       <span class="pill ${pending ? 'todo' : 'done'}">${text(req, pending ? 'بانتظار الانضمام' : 'منضم')}</span>
       ${own ? `<div class="member-actions"><form method="post" action="/team/${teamId}/invites/${u.id}/resend">${csrfField(req)}<button class="link" type="submit">${text(req, 'إعادة إرسال الدعوة')}</button></form>
-      <form method="post" action="/team/${teamId}/invites/${u.id}/cancel" data-confirm="${text(req, 'إلغاء هذه الدعوة؟')}">${csrfField(req)}<button class="link danger-link" type="submit">${text(req, 'إلغاء الدعوة')}</button></form></div>` : ''}</li>`;
+      <form method="post" action="/team/${teamId}/invites/${u.id}/cancel" data-confirm="${text(req, 'إلغاء هذه الدعوة؟')}">${csrfField(req)}<button class="link danger-link" type="submit">${text(req, 'إلغاء الدعوة')}</button></form></div>`
+      : manage && !pending && u.team_role === 'supervisor' ? `<div class="member-actions"><form method="post" action="/team/${teamId}/supervisors/${u.id}/remove" data-confirm="${text(req, 'إزالة المشرف من المشروع؟')}">${csrfField(req)}<button class="link danger-link" type="submit">${text(req, 'إزالة')}</button></form></div>` : ''}</li>`;
   }).join('');
-  const free = Math.max(0, A.maxTeamSize() - list.length);
+  const free = Math.max(0, A.maxTeamSize() - students(list).length);
+  const supervisorCount = list.length - students(list).length;
   // people the plan was made for who have not joined: inviting them hands over their tasks
   const planned = manage ? await db.prepare(`SELECT s.planned_name AS name, MAX(s.planned_specialty) AS specialty, COUNT(*) AS tasks FROM sections s JOIN projects p ON p.id=s.project_id
     WHERE p.team_id=? AND s.archived=0 AND s.owner_id IS NULL AND s.planned_name IS NOT NULL GROUP BY s.planned_name ORDER BY s.planned_name`).all(teamId) : [];
@@ -57,35 +62,41 @@ router.get('/team', needLogin, async (req, res) => {
       : `<form method="post" action="/team/${teamId}/invite">${csrfField(req)}
       <label>${text(req, 'بريد كل زميل في سطر')}<textarea name="emails" rows="4" maxlength="1500" required dir="ltr" placeholder="name@example.com"></textarea></label>
       <p class="mut">${text(req, 'تصل كل زميل رسالة فيها رابط الدخول وكلمة مرور مؤقتة يجب تغييرها عند أول دخول.')}</p>
-      <button class="btn" type="submit">${text(req, 'إرسال الدعوات')}</button></form>`}</section>`;
+      <button class="btn" type="submit">${text(req, 'إرسال الدعوات')}</button></form>`}</section>
+    <section class="card supervisor-card"><h2>${text(req, 'مشرف المشروع')}</h2><p class="mut">${text(req, 'ادعُ الدكتور المشرف: يطّلع على كل الأقسام والملفات، ويعلّق، ويعتمد الأقسام أو يطلب تعديلات، ولا يعدّل شيئًا. لا يُحسب من عدد الفريق.')}</p>
+    ${!M.mailReady() ? '' : supervisorCount >= MAX_SUPERVISORS ? `<p class="mut">${text(req, 'للمشروع مشرفان بالفعل')}</p>`
+      : `<form method="post" action="/team/${teamId}/invite-supervisor" class="planned-invite">${csrfField(req)}<input type="email" name="email" required maxlength="254" dir="ltr" placeholder="name@university.edu" aria-label="${text(req, 'بريد المشرف')}"><button class="btn" type="submit">${text(req, 'دعوة المشرف')}</button></form>`}</section>`;
   res.send(page(req, 'فريقي', `${req.query.created ? `<p class="form-success" role="status">${text(req, 'تم تأكيد بريدك وإنشاء فريقك. ادعُ زملاءك الآن.')}</p>` : ''}
     ${results.length ? `<section class="card"><ul class="invite-results">${results.map((r) => `<li class="${r.code === 'invited' ? 'good' : 'bad'}"><bdi dir="ltr">${esc(r.email)}</bdi> — ${text(req, RESULTS[r.code])}</li>`).join('')}</ul></section>` : ''}
-    ${projectTabs(req, project)}<div class="split"><div><section class="card"><h1>${esc(project.team_name)}</h1><p class="mut">${esc(project.name)} · ${list.length} ${text(req, 'أعضاء')}</p><ul class="member-list">${rows}</ul></section>${plannedCard}</div>${invite ? `<div>${invite}</div>` : ''}</div>`));
+    ${projectTabs(req, project)}<div class="split"><div><section class="card"><h1>${esc(project.team_name)}</h1><p class="mut">${esc(project.name)} · ${students(list).length} ${text(req, 'أعضاء')}</p><ul class="member-list">${rows}</ul></section>${plannedCard}</div>${invite ? `<div>${invite}</div>` : ''}</div>`));
 });
 
 // creates the account with a temporary password; it is removed again if the email cannot be sent
-async function inviteOne(req, team, email, name = '') {
+async function inviteOne(req, team, email, name = '', role = 'member') {
   const existing = await db.prepare('SELECT id,active FROM users WHERE lower(email)=?').get(email);
   if (existing && (await membership(team.id, existing.id))) return 'member';
   if (existing && !existing.active) return 'blocked';
-  if (!isAdmin(req.user) && (await members(team.id)).length >= A.maxTeamSize()) return 'full';
+  const current = await members(team.id);
+  if (role === 'supervisor' && current.length - students(current).length >= MAX_SUPERVISORS) return 'supfull';
+  if (role !== 'supervisor' && !isAdmin(req.user) && students(current).length >= A.maxTeamSize()) return 'full';
   const since = Date.now() - 24 * 3600e3;
   if (Number((await db.prepare('SELECT COUNT(*) n FROM invite_log WHERE team_id=? AND sent_at>?').get(team.id, since)).n) >= INVITE_MAILS_PER_TEAM_PER_DAY) return 'limit';
   await db.prepare('INSERT INTO invite_log(team_id,sent_at) VALUES(?,?)').run(team.id, Date.now());
 
   if (existing) { // already has an account: no password is created or changed
-    await db.prepare('INSERT INTO team_members(team_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING').run(team.id, existing.id);
-    await M.sendMail(M.addedMail(email, req.user.name, team.name));
+    await db.prepare('INSERT INTO team_members(team_id,user_id,role) VALUES(?,?,?) ON CONFLICT DO NOTHING').run(team.id, existing.id, role);
+    await M.sendMail(role === 'supervisor' ? M.supervisorAddedMail(email, req.user.name, team.name) : M.addedMail(email, req.user.name, team.name));
     return 'invited';
   }
   const password = A.tempPassword();
   const userId = await db.tx(async (tx) => {
     const user = await tx.prepare(`INSERT INTO users(username,name,pass_hash,role,active,email,must_change_password,temp_expires_at,invited_team_id)
       VALUES(?,?,?,'member',1,?,1,?,?) RETURNING id`).get(A.newUsername(email), (A.cleanLabel(name) || email.split('@')[0]).slice(0, 80), await bcrypt.hash(password, 10), email, Date.now() + A.TEMP_PASSWORD_DAYS * 864e5, team.id);
-    await tx.prepare('INSERT INTO team_members(team_id,user_id) VALUES(?,?)').run(team.id, user.id);
+    await tx.prepare('INSERT INTO team_members(team_id,user_id,role) VALUES(?,?,?)').run(team.id, user.id, role);
     return user.id;
   });
-  if (await M.sendMail(M.inviteMail(email, req.user.name, team.name, password, A.TEMP_PASSWORD_DAYS))) return 'invited';
+  const mail = role === 'supervisor' ? M.supervisorInviteMail : M.inviteMail;
+  if (await M.sendMail(mail(email, req.user.name, team.name, password, A.TEMP_PASSWORD_DAYS))) return 'invited';
   await db.prepare('DELETE FROM users WHERE id=?').run(userId);
   return 'mail';
 }
@@ -132,7 +143,7 @@ router.post('/team/:teamId/invite', needLogin, needCsrf, async (req, res) => {
 
 // only accounts this team's invitation created, and only while the person has not joined yet
 async function pendingInvite(team, userId) {
-  return db.prepare(`SELECT u.id,u.email FROM users u JOIN team_members tm ON tm.user_id=u.id AND tm.team_id=?
+  return db.prepare(`SELECT u.id,u.email,tm.role FROM users u JOIN team_members tm ON tm.user_id=u.id AND tm.team_id=?
     WHERE u.id=? AND u.must_change_password=1 AND u.invited_team_id=?`).get(team.id, userId, team.id);
 }
 
@@ -144,7 +155,7 @@ router.post('/team/:teamId/invites/:userId/resend', needLogin, needCsrf, async (
   if (A.allow('reinvite:' + invite.id, 3, 3600e3)) {
     const password = A.tempPassword();
     // send first: if the email fails, the previous temporary password keeps working
-    if (await M.sendMail(M.inviteMail(invite.email, req.user.name, team.name, password, A.TEMP_PASSWORD_DAYS))) {
+    if (await M.sendMail((invite.role === 'supervisor' ? M.supervisorInviteMail : M.inviteMail)(invite.email, req.user.name, team.name, password, A.TEMP_PASSWORD_DAYS))) {
       await db.prepare('UPDATE users SET pass_hash=?,temp_expires_at=? WHERE id=?').run(await bcrypt.hash(password, 10), Date.now() + A.TEMP_PASSWORD_DAYS * 864e5, invite.id);
       await db.prepare('DELETE FROM sessions WHERE user_id=?').run(invite.id);
       code = 'invited';
@@ -170,6 +181,23 @@ router.post('/team/:teamId/invites/:userId/cancel', needLogin, needCsrf, async (
     });
     invalidateUsers();
   }
+  res.redirect('/team');
+});
+
+router.post('/team/:teamId/invite-supervisor', needLogin, needCsrf, async (req, res) => {
+  const team = await managedTeam(req, res); if (!team) return;
+  if (!M.mailReady()) return res.redirect('/team');
+  const email = A.normalizeEmail(req.body.email);
+  flashes.set(req.user.id, [{ email: email || String(req.body.email || '').slice(0, 254), code: email ? await inviteOne(req, team, email, '', 'supervisor') : 'bad' }]);
+  invalidateUsers();
+  res.redirect('/team');
+});
+
+// a supervisor who has joined can be removed; their comments and reviews stay
+router.post('/team/:teamId/supervisors/:userId/remove', needLogin, needCsrf, async (req, res) => {
+  const team = await managedTeam(req, res); if (!team) return;
+  await db.prepare("DELETE FROM team_members WHERE team_id=? AND user_id=? AND role='supervisor'").run(team.id, Number(req.params.userId));
+  invalidateUsers();
   res.redirect('/team');
 });
 

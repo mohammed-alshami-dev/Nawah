@@ -4,7 +4,7 @@ const { needLogin, needCsrf } = require('../auth');
 const { db } = require('../db');
 const { text } = require('../i18n');
 const { canManage } = require('../permissions');
-const { canViewProject } = require('../projects');
+const { canViewProject, isSupervisor } = require('../projects');
 const { notifyProject } = require('../notifications');
 const { nowIso, page } = require('../views');
 const A = require('../attachments');
@@ -17,6 +17,8 @@ const notFound = (req, res) => res.status(404).send(page(req, 'غير موجود
 async function visibleSection(req, res) {
   const s = await db.prepare('SELECT id,title,owner_id,project_id FROM sections WHERE id=? AND archived=0').get(Number(req.params.id));
   if (!s || !(await canViewProject(req.user, s.project_id))) { notFound(req, res); return null; }
+  // the supervisor reads and comments only: no uploads or links
+  if (await isSupervisor(req.user, s.project_id)) { back(res, s.id, 'readonly'); return null; }
   return s;
 }
 // a section may hold few attachments and the whole database a bounded amount of file data
@@ -80,7 +82,7 @@ router.get('/attachments/:id', needLogin, async (req, res) => {
 router.post('/attachments/:id/delete', needLogin, needCsrf, async (req, res) => {
   const a = await db.prepare('SELECT a.id,a.user_id,a.section_id,s.owner_id,s.project_id FROM attachments a JOIN sections s ON s.id=a.section_id WHERE a.id=?').get(Number(req.params.id));
   if (!a || !(await canViewProject(req.user, a.project_id))) return notFound(req, res);
-  if (a.user_id !== req.user.id && !canManage(req.user, { owner_id: a.owner_id })) return back(res, a.section_id, 'denied');
+  if (a.user_id !== req.user.id && !canManage(req.user, { owner_id: a.owner_id, viewerIsSupervisor: await isSupervisor(req.user, a.project_id) })) return back(res, a.section_id, 'denied');
   await db.prepare('DELETE FROM attachments WHERE id=?').run(a.id);
   back(res, a.section_id, 'deleted');
 });

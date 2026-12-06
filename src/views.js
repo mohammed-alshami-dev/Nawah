@@ -49,7 +49,7 @@ function page(req, title, body) {
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(req.csrf)}"><button type="submit">${text(req, 'خروج')}</button></form></div></details>` : '';
   const brandName = ar ? 'نواة' : 'Nawah';
   return `<!doctype html><html lang="${lang}" dir="${ar ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(text(req, title))} — ${brandName}</title><script src="/static/theme-boot.js"></script><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="icon" href="/static/nawah-mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/static/style.css?v=25"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=16" defer></script></head><body>
+<title>${esc(text(req, title))} — ${brandName}</title><script src="/static/theme-boot.js"></script><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="icon" href="/static/nawah-mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/static/style.css?v=26"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=16" defer></script></head><body>
 <header class="topbar"><a class="brand" href="/" aria-label="${brandName}"><img class="brand-logo on-light" src="/static/nawah-mark.png" alt="" width="38" height="36"><img class="brand-logo on-dark" src="/static/nawah-mark-dark.png" alt="" width="38" height="36"><span>${brandName}</span></a>${links}<div class="tools">${bell}${themeBtn}${langLink}${userMenu}</div></header><div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div><main>${body}</main></body></html>`;
 }
 // a centred card for empty lists, missing pages and errors; icon is one of the names below or "404"
@@ -63,6 +63,16 @@ const emptyState = (icon, title, sub, action = '') => `<section class="card empt
   : `<div class="empty-art${icon === 'warn' ? ' warn' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${EMPTY_ICONS[icon]}</svg></div>`}<h1>${title}</h1><p class="mut">${sub}</p>${action}</section>`;
 // initial in a coloured circle (same colour as the person's chip)
 const avatar = (id, name) => `<span class="av ${id ? 'c' + (id % 6) : 'team'}" aria-hidden="true">${esc(String(name || '?').trim().charAt(0) || '?')}</span>`;
+// the supervisor's last decision on a section; "changed since" when someone saved it after the approval
+function reviewBadge(req, s, reviewer, detailed = false) {
+  if (!s.review_state) return '';
+  const who = detailed && reviewer ? ` · ${esc(userName(req, reviewer))} · ${esc(fmt(s.reviewed_at, req.lang))}` : '';
+  if (s.review_state === 'approved') {
+    const changed = s.updated_at && s.reviewed_at && s.updated_at > s.reviewed_at;
+    return `<span class="review-badge ok">✓ ${text(req, 'اعتمده المشرف')}${who}</span>${changed ? `<span class="review-badge warn">${text(req, 'عُدّل بعد الاعتماد')}</span>` : ''}`;
+  }
+  return `<span class="review-badge changes">↺ ${text(req, 'المشرف طلب تعديلات')}${who}</span>`;
+}
 const csrfField = (req) => `<input type="hidden" name="_csrf" value="${esc(req.csrf)}">`;
 const pill = (st, req) => `<span class="pill ${st}">${statusName(req, st)}</span>`;
 const contrastText = (hex) => {
@@ -81,4 +91,4 @@ const projectTabs = (req, info, to = '') => info.all.length > 1
   ? `<div class="tabs project-tabs" aria-label="${req.lang === 'en' ? 'Projects' : 'المشاريع'}">${info.all.map((p) => `<a class="${p.id === info.id ? 'on' : ''}" href="/project/${p.id}${to ? '?to=' + to : ''}">${esc(p.name)}</a>`).join('')}</div>` : '';
 const noProjectPage = (req) => page(req, 'الأقسام', `<section class="card"><h1>${text(req, 'لا يوجد مشروع بعد')}</h1><p class="mut">${text(req, 'لست عضوًا في أي فريق. اطلب من المدير إضافتك إلى فريق.')}</p></section>`);
 
-module.exports = { emptyState, avatar, unitLabel, projectTabs, noProjectPage, esc, nowIso, fmt, chip, pill, page, csrfField, contrastText, dependencyPresentation, dependencyNoteMarkup };
+module.exports = { reviewBadge, emptyState, avatar, unitLabel, projectTabs, noProjectPage, esc, nowIso, fmt, chip, pill, page, csrfField, contrastText, dependencyPresentation, dependencyNoteMarkup };

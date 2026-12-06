@@ -44,7 +44,7 @@ async function takeQuota(projectId, userId) {
 // people are sent to the model only as M1, M2... with their speciality, never by name or email
 const asMembers = (roster) => roster.map((r, i) => ({ id: i, label: 'M' + (i + 1), specialty: r.specialty }));
 const activeMembers = (teamId) => db.prepare(`SELECT u.id,u.name,u.specialty FROM users u JOIN team_members tm ON tm.user_id=u.id
-  WHERE tm.team_id=? AND u.active=1 ORDER BY CASE tm.role WHEN 'leader' THEN 0 ELSE 1 END, u.id`).all(teamId);
+  WHERE tm.team_id=? AND u.active=1 AND tm.role<>'supervisor' ORDER BY CASE tm.role WHEN 'leader' THEN 0 ELSE 1 END, u.id`).all(teamId);
 const loadDraft = async (projectId) => {
   const row = await db.prepare('SELECT input,questions,plan,roster FROM plan_drafts WHERE project_id=?').get(projectId);
   return row ? { input: JSON.parse(row.input), questions: JSON.parse(row.questions || 'null'), plan: JSON.parse(row.plan || 'null'), roster: JSON.parse(row.roster || 'null') } : null;

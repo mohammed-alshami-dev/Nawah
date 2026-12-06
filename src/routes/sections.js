@@ -5,12 +5,12 @@ const { STATUS, text, statusName, userName } = require('../i18n');
 const { canEdit, canManage } = require('../permissions');
 const { dependencyRowsFor, users, userById } = require('../repo');
 const { bilingualText, sectionText, commentText } = require('../translate');
-const { canViewProject, projectMembers } = require('../projects');
+const { canViewProject, isSupervisor, projectMembers } = require('../projects');
 const { canPlan } = require('../planning');
 const { SPECIALTIES } = require('../accounts');
 const { notifyProject, notifyUser, notifySome } = require('../notifications');
 const A = require('../attachments');
-const { esc, unitLabel, nowIso, fmt, chip, pill, page, csrfField, dependencyPresentation, dependencyNoteMarkup } = require('../views');
+const { esc, unitLabel, nowIso, fmt, chip, pill, page, csrfField, dependencyPresentation, dependencyNoteMarkup, reviewBadge } = require('../views');
 
 const router = express.Router();
 
@@ -20,6 +20,7 @@ async function loadSection(req, res) {
   const s = await db.prepare('SELECT * FROM sections WHERE id=? AND archived=0').get(Number(req.params.id));
   if (s && !(await canViewProject(req.user, s.project_id))) return notFound(req, res);
   if (!s) { res.status(404).send(page(req, 'غير موجود', `<p class="card">${text(req, 'القسم غير موجود')}</p>`)); return null; }
+  s.viewerIsSupervisor = await isSupervisor(req.user, s.project_id);
   return s;
 }
 router.get('/sections/:id', needLogin, async (req, res) => {
@@ -55,7 +56,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   let h = `<p class="crumb"><a href="/">${text(req, '← كل الأقسام')}</a> · ${text(req, 'الوحدة')} ${s.unit}: ${unitLabel(req, s.unit, unitNames)}</p>${dependencyNoteMarkup(req, dependencyPresentationForSection, true)}
   <div class="sec-layout"><div class="sec-main"><form id="section-form" class="section-form" method="post" action="/sections/${s.id}/save-all" data-baseline="${esc(JSON.stringify({ content: s.content, status: s.status, mode: s.edit_mode, editor: s.editor_id == null ? '' : String(s.editor_id) }))}">${csrfField(req)}
   <section class="card"><div class="top"><h1>${esc(text(req, s.title))}</h1>${pill(s.status, req)}</div>
-  <p class="meta2">${text(req, 'المسؤول:')} ${chip(owner, req.lang)}${s.edit_mode === 'team' && owner ? ` · ${text(req, 'التعديل مفتوح للفريق')}` : ''}${s.edit_mode === 'person' ? ` · ${text(req, 'يشاركه التعديل:')} ${chip(U[s.editor_id], req.lang)}` : ''}${s.updated_at ? ` · ${text(req, 'آخر تعديل')} ${esc(fmt(s.updated_at, req.lang))} ${text(req, 'بواسطة')} ${esc(userName(req, U[s.updated_by]) || '')}` : ''}</p>
+  <p class="meta2">${text(req, 'المسؤول:')} ${chip(owner, req.lang)}${s.edit_mode === 'team' && owner ? ` · ${text(req, 'التعديل مفتوح للفريق')}` : ''}${s.edit_mode === 'person' ? ` · ${text(req, 'يشاركه التعديل:')} ${chip(U[s.editor_id], req.lang)}` : ''}${s.updated_at ? ` · ${text(req, 'آخر تعديل')} ${esc(fmt(s.updated_at, req.lang))} ${text(req, 'بواسطة')} ${esc(userName(req, U[s.updated_by]) || '')}` : ''}</p>${reviewBadge(req, s, U[s.reviewed_by], true)}
   ${s.hint ? `<p class="hint">💡 ${esc(text(req, s.hint))}</p>` : ''}`;
   const displayedContent = sectionText(s, req.lang);
   if (edit) {
@@ -63,7 +64,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
     <label>${text(req, 'المحتوى')}<textarea name="content" rows="14" maxlength="50000" placeholder="${text(req, 'اكتب هنا...')}">${esc(displayedContent)}</textarea></label>`;
   } else {
     h += displayedContent ? `<div class="content">${esc(displayedContent)}</div>` : `<p class="mut">${text(req, 'لم يُكتب شيء بعد.')}</p>`;
-    h += `<p class="lock">${text(req, '🔒 للعرض فقط. يمكنك كتابة تعليق في الأسفل.')}</p>`;
+    h += `<p class="lock">${text(req, s.viewerIsSupervisor ? '🔒 أنت مشرف المشروع: تقرأ وتعلّق، وتعتمد القسم أو تطلب تعديلات من بطاقة المراجعة.' : '🔒 للعرض فقط. يمكنك كتابة تعليق في الأسفل.')}</p>`;
   }
   h += '</section>';
   // the "who can edit" card sits in the side column; its fields still belong to the section form
@@ -85,7 +86,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   // ---- files and links (separate forms, outside the main section form) ----
   const attachments = await db.prepare('SELECT id,kind,name,url,mime,size,user_id,created_at FROM attachments WHERE section_id=? ORDER BY id').all(s.id);
   const attMessages = { ok: ['ok', 'تمت الإضافة.'], deleted: ['ok', 'تم الحذف.'], type: ['err', 'نوع الملف غير مسموح أو محتواه لا يطابق امتداده.'], size: ['err', 'الملف أكبر من الحد المسموح.'],
-    limit: ['err', 'وصلت لأقصى عدد مرفقات لهذا القسم.'], full: ['err', 'مساحة التخزين ممتلئة. تواصل مع المدير.'], link: ['err', 'الرابط غير صالح. استخدم رابط http أو https.'], invalid: ['err', 'تعذّر رفع الملف.'], denied: ['err', 'لا تملك صلاحية حذف هذا المرفق.'] };
+    readonly: ['err', 'المشرف يطّلع على الملفات ولا يضيفها.'], limit: ['err', 'وصلت لأقصى عدد مرفقات لهذا القسم.'], full: ['err', 'مساحة التخزين ممتلئة. تواصل مع المدير.'], link: ['err', 'الرابط غير صالح. استخدم رابط http أو https.'], invalid: ['err', 'تعذّر رفع الملف.'], denied: ['err', 'لا تملك صلاحية حذف هذا المرفق.'] };
   const att = attMessages[req.query.att];
   const maxMb = Math.round(A.MAX_FILE_BYTES / 1048576);
   h += `</form></div><div class="sec-side">${modeCard}`;
@@ -93,7 +94,14 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   const projectRow = await db.prepare('SELECT team_id FROM projects WHERE id=?').get(s.project_id);
   const leader = projectRow && await canPlan(req.user, projectRow.team_id);
   const plannedNote = !s.owner_id && s.planned_name ? `<p class="hint">${text(req, 'مخصصة لـ')} <b>${esc(s.planned_name)}</b>${s.planned_specialty ? ` (${esc(text(req, SPECIALTIES[s.planned_specialty] || ''))})` : ''} — ${text(req, 'تنتقل إليه تلقائيًا عند دعوته من صفحة «فريقي».')}</p>` : '';
-  if (leader) {
+  if (s.viewerIsSupervisor) {
+    const done = { approved: ['form-success', 'تم اعتماد القسم وإبلاغ الفريق.'], changes: ['form-success', 'أُرسل طلب التعديلات إلى الفريق.'], note: ['form-alert', 'اكتب للفريق ما الذي يحتاج إلى تعديل.'] }[req.query.review];
+    h += `<section class="card review-card" id="review"><h2>${text(req, 'مراجعة المشرف')}</h2>${done ? `<p class="${done[0]}" role="status">${text(req, done[1])}</p>` : ''}
+    ${s.status === 'review' ? `<p class="hint">${text(req, 'الفريق ينتظر مراجعتك لهذا القسم.')}</p>` : ''}
+    <form method="post" action="/sections/${s.id}/review" class="review-form">${csrfField(req)}
+    <label>${text(req, 'ملاحظة للفريق')}<textarea name="note" rows="3" maxlength="2000" placeholder="${text(req, 'مطلوبة عند طلب التعديلات، واختيارية عند الاعتماد.')}"></textarea></label>
+    <div class="review-actions"><button class="btn" type="submit" name="decision" value="approved">${text(req, 'اعتماد القسم')}</button><button class="btn ghost" type="submit" name="decision" value="changes">${text(req, 'طلب تعديلات')}</button></div></form></section>`;
+  } else if (leader) {
     const team = (await projectMembers(s.project_id)).filter((u) => u.active);
     h += `<section class="card" id="assign"><h2>${text(req, 'إسناد المهمة')}</h2>${req.query.assigned ? `<p class="form-success" role="status">${text(req, 'تم إسناد المهمة')}</p>` : ''}${plannedNote}
     <form method="post" action="/sections/${s.id}/owner" class="assign-form">${csrfField(req)}<label>${text(req, 'المسؤول:')}<select name="owner"><option value="">${text(req, 'الفريق كله (بدون مسؤول)')}</option>${team.map((u) => `<option value="${u.id}"${u.id === s.owner_id ? ' selected' : ''}>${esc(userName(req, u))}</option>`).join('')}</select></label>
@@ -111,14 +119,14 @@ router.get('/sections/:id', needLogin, async (req, res) => {
       <div class="att-main">${target}<div class="mut att-meta">${chip(who, req.lang)} · ${esc(fmt(a.created_at, req.lang))}</div></div>
       ${canDelete ? `<form method="post" action="/attachments/${a.id}/delete" class="att-del">${csrfField(req)}<button class="link" type="submit">${text(req, 'حذف')}</button></form>` : ''}</li>`;
   }).join('') || `<li class="mut">${text(req, 'لا توجد ملفات أو روابط.')}</li>`}</ul>
-  <div class="att-forms">
+  ${s.viewerIsSupervisor ? '' : `<div class="att-forms">
     <form method="post" action="/sections/${s.id}/attachments" enctype="multipart/form-data" class="att-form">${csrfField(req)}
       <label>${text(req, 'رفع ملف (Word أو PDF أو صورة…)')}<input type="file" name="file" accept="${A.ACCEPT}" required></label>
       <p class="mut att-hint">${text(req, 'الحد الأقصى')} ${maxMb} MB</p><button class="btn ghost" type="submit">${text(req, 'رفع')}</button></form>
     <form method="post" action="/sections/${s.id}/links" class="att-form">${csrfField(req)}
       <label>${text(req, 'رابط لملف')}<input type="url" name="url" maxlength="500" placeholder="https://" required></label>
       <label>${text(req, 'عنوان (اختياري)')}<input name="title" maxlength="120"></label><button class="btn ghost" type="submit">${text(req, 'إضافة الرابط')}</button></form>
-  </div></section></div></div>${toolbar}`;
+  </div>`}</section></div></div>${toolbar}`;
 
   res.send(page(req, s.title, h));
 });
@@ -163,6 +171,7 @@ router.post('/sections/:id/save', needLogin, needCsrf, async (req, res) => {
   await db.tx(async (tx) => {
     await tx.prepare(`UPDATE sections SET ${sets.join(',')} WHERE id=?`).run(...values);
     if (newStatus !== s.status) await notifyProject(tx, { projectId: s.project_id, actorId: req.user.id, type: 'status', sectionId: s.id, data: { from: s.status, to: newStatus } });
+    if (newStatus === 'review' && s.status !== 'review') await tx.prepare('UPDATE sections SET review_state=NULL WHERE id=?').run(s.id);
   });
   res.redirect(`/sections/${s.id}?ok=1`);
 });
@@ -196,13 +205,14 @@ router.post('/sections/:id/save-all', needLogin, needCsrf, async (req, res) => {
     newStatus = req.body.status;
   }
   if (newStatus !== s.status) await notifyProject(tx, { projectId: s.project_id, actorId: req.user.id, type: 'status', sectionId: s.id, data: { from: s.status, to: newStatus } });
+  if (newStatus === 'review' && s.status !== 'review') await tx.prepare('UPDATE sections SET review_state=NULL WHERE id=?').run(s.id);
 
   if (Object.prototype.hasOwnProperty.call(req.body, 'mode') && canManage(req.user, s) && s.owner_id) {
     const mode = ['owner', 'team', 'person'].includes(req.body.mode) ? req.body.mode : 'owner';
     let editor = null;
     if (mode === 'person') {
       editor = Number(req.body.editor);
-      if (!(await tx.prepare('SELECT 1 AS ok FROM projects p JOIN team_members tm ON tm.team_id=p.team_id WHERE p.id=? AND tm.user_id=?').get(s.project_id, editor)) || editor === s.owner_id) editor = s.editor_id || null;
+      if (!(await tx.prepare('SELECT 1 AS ok FROM projects p JOIN team_members tm ON tm.team_id=p.team_id WHERE p.id=? AND tm.user_id=? AND tm.role<>\'supervisor\'').get(s.project_id, editor)) || editor === s.owner_id) editor = s.editor_id || null;
     }
     await tx.prepare('UPDATE sections SET edit_mode=?, editor_id=? WHERE id=?').run(mode, editor, s.id);
   }
@@ -217,6 +227,26 @@ router.post('/sections/:id/save-all', needLogin, needCsrf, async (req, res) => {
   });
   if (req.get('X-Requested-With') === 'fetch') return res.json({ ok: true, savedAt: nowIso(), sectionId: s.id, sectionTitle: s.title, unit: s.unit, translationPending: Boolean((contentPair && !contentPair.translated) || (commentPair && !commentPair.translated)) });
   res.redirect(`/sections/${s.id}?ok=1`);
+});
+// the supervisor approves a section (it becomes complete) or sends it back with a note (it returns to "in progress")
+router.post('/sections/:id/review', needLogin, needCsrf, async (req, res) => {
+  const s = await loadSection(req, res); if (!s) return;
+  if (!s.viewerIsSupervisor) return res.status(403).send(page(req, 'غير مسموح', `<p class="card">${text(req, 'مراجعة الأقسام لمشرف المشروع فقط.')}</p>`));
+  const decision = ['approved', 'changes'].includes(req.body.decision) ? req.body.decision : null;
+  const note = String(req.body.note || '').trim().slice(0, 2000);
+  if (!decision) return res.redirect(`/sections/${s.id}#review`);
+  if (decision === 'changes' && !note) return res.redirect(`/sections/${s.id}?review=note#review`);
+  const pair = note ? await bilingualText(note) : null;
+  await db.tx(async (tx) => {
+    await tx.prepare('UPDATE sections SET review_state=?, reviewed_by=?, reviewed_at=?, status=? WHERE id=?')
+      .run(decision, req.user.id, nowIso(), decision === 'approved' ? 'done' : 'doing', s.id);
+    if (note) {
+      await tx.prepare('INSERT INTO comments(section_id,user_id,body,created_at,body_ar,body_en,source_lang) VALUES(?,?,?,?,?,?,?)')
+        .run(s.id, req.user.id, note, nowIso(), pair.ar, pair.en, pair.sourceLang);
+    }
+    await notifyProject(tx, { projectId: s.project_id, actorId: req.user.id, type: 'review', sectionId: s.id, data: { decision } });
+  });
+  res.redirect(`/sections/${s.id}?review=${decision}#review`);
 });
 router.post('/comments/:id/delete', needLogin, needCsrf, async (req, res) => {
   const c = await db.prepare('SELECT * FROM comments WHERE id=?').get(Number(req.params.id));
