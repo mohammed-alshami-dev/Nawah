@@ -68,4 +68,11 @@ const dueMail = (to, name, items, dayAr, dayEn) => {
     text: `أهلًا ${name}\n\n${items.map((i) => `• ${i.title} (${i.project}) — ${label[i.kind][0]}: ${dayAr(i.due)}\n  ${appUrl()}/sections/${i.id}`).join('\n')}\n\nكل المواعيد: ${appUrl()}/deadlines\n\n---\n${items.map((i) => `• ${i.title} (${i.project}) — ${label[i.kind][1]}: ${dayEn(i.due)}`).join('\n')}\nAll deadlines: ${appUrl()}/deadlines` };
 };
 
-module.exports = { dueMail, mailReady, appUrl, sendMail, codeMail, existsMail, inviteMail, addedMail, supervisorInviteMail, supervisorAddedMail };
+// someone wrote @name in a comment
+const mentionMail = (to, name, actor, section, project, body, sectionId) => {
+  const excerpt = String(body || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  return { to, subject: `${actor} أشار إليك في تعليق — نواة`,
+    text: `أهلًا ${name}\n\nأشار إليك ${actor} في تعليق على قسم «${section}» (${project}):\n\n«${excerpt}»\n\nللرد: ${appUrl()}/sections/${sectionId}#comments-card\n\n---\n${actor} mentioned you in a comment on "${section}" (${project}):\n"${excerpt}"\nReply: ${appUrl()}/sections/${sectionId}#comments-card` };
+};
+
+module.exports = { mentionMail, dueMail, mailReady, appUrl, sendMail, codeMail, existsMail, inviteMail, addedMail, supervisorInviteMail, supervisorAddedMail };

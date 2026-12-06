@@ -509,3 +509,14 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .ai-output ul{margin:0;padding-inline-start:20px;display:grid;gap:6px;font-size:14px;line-height:1.8}
 :root:root .ai-use{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
 :root:root .ai-use .btn{min-height:38px;padding:7px 16px;font-size:13px}
+
+/* comments: @mentions and replies */
+:root:root #comments-card{position:relative}
+:root:root .mention{color:var(--mint,#178a63);font-weight:700;background:var(--st-done-bg);border-radius:6px;padding:0 4px}
+:root:root .mention.me{background:var(--mint-fill,#3cc79a);color:#0b1222}
+:root:root .reply-btn{font-size:12px;margin-top:2px}
+:root:root .mention-menu{list-style:none;margin:4px 0 0;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 8px 24px rgba(15,23,42,.12);max-width:320px;display:grid;gap:2px}
+:root:root .mention-menu[hidden]{display:none}
+:root:root .mention-menu li{padding:8px 12px;border-radius:8px;cursor:pointer;font-size:14px}
+:root:root .mention-menu li[aria-selected="true"],:root:root .mention-menu li:hover{background:var(--st-done-bg);color:var(--st-done)}
+:root:root #comments-card{scroll-margin-top:120px}

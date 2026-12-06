@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tendro-shell-v24';
+const CACHE_NAME = 'tendro-shell-v26';
 const SHELL_FILES = [
   '/static/offline.html',
   '/static/offline.css?v=2',
@@ -7,8 +7,8 @@ const SHELL_FILES = [
   '/static/nawah-mark-dark.png',
   '/static/nawah-logo.png',
   '/static/nawah-logo-dark.png',
-  '/static/style.css?v=32',
-  '/static/app.js?v=17',
+  '/static/style.css?v=34',
+  '/static/app.js?v=18',
   '/theme.css'
 ];
 

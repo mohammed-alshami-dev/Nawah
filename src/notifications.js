@@ -64,6 +64,7 @@ function notificationText(req, n) {
     return en ? `${t} is due on ${day}` : `${t} — موعد تسليمه ${day}`;
   }
   if (n.type === 'due_set') return en ? `${actor} set the due date of ${t}: ${d.due ? fmtDay(d.due, 'en') : ''}` : `${actor} — تحديد موعد تسليم ${t}: ${d.due ? fmtDay(d.due, 'ar') : ''}`;
+  if (n.type === 'mention') return en ? `${actor} mentioned you in a comment on ${t}` : `${actor} — إشارة إليك في تعليق على ${t}`;
   if (n.type === 'restored') return en ? `${actor} restored an earlier version of ${t}` : `${actor} — استرجاع نسخة سابقة من ${t}`;
   if (n.type === 'assigned') return en ? `${actor} assigned ${t} to you` : `${actor} — أسند إليك ${t}`;
   if (n.type === 'comment_added') return en ? `${actor} commented on ${t}` : `${actor} — تعليق جديد على ${t}`;

@@ -14,6 +14,8 @@ const { recordVersion, diffLines } = require('../versions');
 const { aiReady, isFake } = require('../ai');
 const SAI = require('../sectionai');
 const { phaseName } = require('../export');
+const MN = require('../mentions');
+const M = require('../mail');
 const { esc, unitLabel, nowIso, fmt, chip, pill, page, csrfField, dependencyPresentation, dependencyNoteMarkup, reviewBadge, dueChip } = require('../views');
 
 const router = express.Router();
@@ -44,6 +46,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   const U = Object.fromEntries((await users()).map((u) => [u.id, u]));
   // long threads: show the latest COMMENTS_PAGE comments; ?comments=all shows everything
   const COMMENTS_PAGE = 30;
+  const team = await MN.people(s.project_id);
   const versionCount = Number((await db.prepare('SELECT COUNT(*) n FROM section_versions WHERE section_id=?').get(s.id)).n);
   const totalComments = (await db.prepare('SELECT COUNT(*) n FROM comments WHERE section_id=?').get(s.id)).n;
   const showAllComments = req.query.comments === 'all' || totalComments <= COMMENTS_PAGE;
@@ -88,9 +91,9 @@ router.get('/sections/:id', needLogin, async (req, res) => {
       <select form="section-form" name="editor">${others.map((u) => `<option value="${u.id}"${u.id === s.editor_id ? ' selected' : ''}>${esc(userName(req, u))}</option>`).join('')}</select></label>
     </section>`;
   }
-  h += `<section class="card" id="comments-card"><h2>${text(req, 'التعليقات')} (<span id="comment-count">${totalComments}</span>)</h2>${showAllComments ? '' : `<p class="mut older-note">${text(req, 'يظهر آخر 30 تعليقًا.')} <a href="/sections/${s.id}?comments=all">${text(req, 'عرض كل التعليقات')}</a></p>`}<div id="comments-list">${com.map((c) => `<div class="cm" data-comment-id="${c.id}"><div class="cmh">${chip(U[c.user_id], req.lang)}<span class="mut">${esc(fmt(c.created_at, req.lang))}</span>
-    ${c.user_id === req.user.id ? `<span class="delete-comment"><button class="link" type="button" data-delete-comment="${c.id}" data-csrf="${esc(req.csrf)}">${text(req, 'حذف')}</button></span>` : ''}</div><p>${esc(commentText(c, req.lang))}</p></div>`).join('') || `<p class="mut" data-empty-comments>${text(req, 'لا توجد تعليقات.')}</p>`}</div>
-  <label>${text(req, 'أضف تعليقًا')}<textarea id="comment-draft" name="comment" rows="3" maxlength="2000" placeholder="${text(req, 'ملاحظة أو اقتراح...')}"></textarea></label></section>
+  h += `<section class="card" id="comments-card"><h2>${text(req, 'التعليقات')} (<span id="comment-count">${totalComments}</span>)</h2>${req.query.commented ? `<p class="form-success" role="status">${text(req, 'تمت إضافة تعليقك.')}</p>` : ''}${showAllComments ? '' : `<p class="mut older-note">${text(req, 'يظهر آخر 30 تعليقًا.')} <a href="/sections/${s.id}?comments=all">${text(req, 'عرض كل التعليقات')}</a></p>`}<div id="comments-list">${com.map((c) => `<div class="cm" data-comment-id="${c.id}"><div class="cmh">${chip(U[c.user_id], req.lang)}<span class="mut">${esc(fmt(c.created_at, req.lang))}</span>
+    ${c.user_id === req.user.id ? `<span class="delete-comment"><button class="link" type="button" data-delete-comment="${c.id}" data-csrf="${esc(req.csrf)}">${text(req, 'حذف')}</button></span>` : ''}</div><p>${MN.renderMentions(commentText(c, req.lang), team, req.user.id)}</p>${U[c.user_id] && c.user_id !== req.user.id ? `<button class="link reply-btn" type="button" data-reply="${esc(String(U[c.user_id].name || '').trim())}">${text(req, 'رد')}</button>` : ''}</div>`).join('') || `<p class="mut" data-empty-comments>${text(req, 'لا توجد تعليقات.')}</p>`}</div>
+  <label>${text(req, 'أضف تعليقًا')}<textarea id="comment-draft" name="comment" rows="3" maxlength="2000" placeholder="${text(req, 'ملاحظة أو اقتراح... اكتب @ للإشارة إلى أحد أعضاء الفريق')}" data-people="${esc(JSON.stringify(team.filter((u) => u.id !== req.user.id).map((u) => String(u.name || '').trim()).filter(Boolean)))}" autocomplete="off"></textarea></label><ul class="mention-menu" id="mention-menu" role="listbox" hidden></ul></section>
   `;
   const toolbar = `<div class="save-all-wrap save-toolbar"><span id="save-state" class="save-state" role="status" aria-live="polite">${text(req, 'لا توجد تغييرات غير محفوظة')}</span><button class="btn" type="submit" form="section-form" id="save-all">${text(req, 'حفظ التغييرات')}</button></div>`;
   // ---- files and links (separate forms, outside the main section form) ----
@@ -139,6 +142,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   </div>`}</section></div></div>${toolbar}`;
 
   if (edit && aiReady()) h += '<script src="/static/section-ai.js?v=1" defer></script>';
+  h += '<script src="/static/mentions.js?v=2" defer></script>';
   res.send(page(req, s.title, h));
 });
 router.post('/sections/:id/owner', needLogin, needCsrf, async (req, res) => {
@@ -197,6 +201,7 @@ router.post('/sections/:id/save-all', needLogin, needCsrf, async (req, res) => {
   const newComment = String(req.body.comment || '').trim().slice(0, 2000);
   const commentPair = newComment ? await bilingualText(newComment) : null;
   const requestId = /^[\da-f-]{36}$/i.test(String(req.body.client_request_id || '')) ? String(req.body.client_request_id) : null;
+  let mentioned = [];
   await db.tx(async (tx) => {
   let newStatus = s.status;
   const commentAlreadySaved = requestId && newComment
@@ -235,10 +240,13 @@ router.post('/sections/:id/save-all', needLogin, needCsrf, async (req, res) => {
       .run(s.id, req.user.id, newComment, nowIso(), commentPair.ar, commentPair.en, commentPair.sourceLang, requestId);
     // told: the section owner, the person allowed to edit it, and everyone who already commented on it
     const earlier = (await tx.prepare('SELECT DISTINCT user_id FROM comments WHERE section_id=? AND user_id<>?').all(s.id, req.user.id)).map((r) => r.user_id);
-    await notifySome(tx, { projectId: s.project_id, userIds: [s.owner_id, s.edit_mode === 'person' ? s.editor_id : null, ...earlier], actorId: req.user.id, type: 'comment_added', sectionId: s.id });
+    mentioned = MN.mentionedIds(newComment, await MN.people(s.project_id, tx)).filter((id) => id !== req.user.id);
+    await notifySome(tx, { projectId: s.project_id, userIds: mentioned, actorId: req.user.id, type: 'mention', sectionId: s.id });
+    await notifySome(tx, { projectId: s.project_id, userIds: [s.owner_id, s.edit_mode === 'person' ? s.editor_id : null, ...earlier].filter((id) => !mentioned.includes(id)), actorId: req.user.id, type: 'comment_added', sectionId: s.id });
   }
   });
-  if (req.get('X-Requested-With') === 'fetch') return res.json({ ok: true, savedAt: nowIso(), sectionId: s.id, sectionTitle: s.title, unit: s.unit, translationPending: Boolean((contentPair && !contentPair.translated) || (commentPair && !commentPair.translated)) });
+  mailMentions(req, s, mentioned, newComment);
+  if (req.get('X-Requested-With') === 'fetch') return res.json({ ok: true, commented: Boolean(newComment), savedAt: nowIso(), sectionId: s.id, sectionTitle: s.title, unit: s.unit, translationPending: Boolean((contentPair && !contentPair.translated) || (commentPair && !commentPair.translated)) });
   res.redirect(`/sections/${s.id}?ok=1`);
 });
 // the supervisor approves a section (it becomes complete) or sends it back with a note (it returns to "in progress")
@@ -250,15 +258,19 @@ router.post('/sections/:id/review', needLogin, needCsrf, async (req, res) => {
   if (!decision) return res.redirect(`/sections/${s.id}#review`);
   if (decision === 'changes' && !note) return res.redirect(`/sections/${s.id}?review=note#review`);
   const pair = note ? await bilingualText(note) : null;
+  let mentioned = [];
   await db.tx(async (tx) => {
     await tx.prepare('UPDATE sections SET review_state=?, reviewed_by=?, reviewed_at=?, status=? WHERE id=?')
       .run(decision, req.user.id, nowIso(), decision === 'approved' ? 'done' : 'doing', s.id);
     if (note) {
       await tx.prepare('INSERT INTO comments(section_id,user_id,body,created_at,body_ar,body_en,source_lang) VALUES(?,?,?,?,?,?,?)')
         .run(s.id, req.user.id, note, nowIso(), pair.ar, pair.en, pair.sourceLang);
+      mentioned = MN.mentionedIds(note, await MN.people(s.project_id, tx)).filter((id) => id !== req.user.id);
+      await notifySome(tx, { projectId: s.project_id, userIds: mentioned, actorId: req.user.id, type: 'mention', sectionId: s.id });
     }
     await notifyProject(tx, { projectId: s.project_id, actorId: req.user.id, type: 'review', sectionId: s.id, data: { decision } });
   });
+  mailMentions(req, s, mentioned, note);
   res.redirect(`/sections/${s.id}?review=${decision}#review`);
 });
 router.post('/comments/:id/delete', needLogin, needCsrf, async (req, res) => {
@@ -370,6 +382,18 @@ router.post('/sections/:id/restore', needLogin, needCsrf, async (req, res) => {
   }
   res.redirect(`/sections/${s.id}?restored=1`);
 });
+
+// the people mentioned in a comment also get an email (after the comment is saved; a mail failure changes nothing)
+function mailMentions(req, s, ids, body) {
+  if (!ids.length || !M.mailReady()) return;
+  (async () => {
+    const project = await db.prepare('SELECT name FROM projects WHERE id=?').get(s.project_id);
+    for (const id of ids) {
+      const u = await db.prepare('SELECT name,email FROM users WHERE id=? AND active=1').get(id);
+      if (u?.email) await M.sendMail(M.mentionMail(u.email, u.name, req.user.name, s.title, project?.name || '', body, s.id));
+    }
+  })().catch((error) => console.warn('mention mail failed:', error.message));
+}
 
 // ---------- legacy URLs (old bookmarks, old cached pages, queued offline drafts) ----------
 router.get('/s/:id', needLogin, (req, res) => res.redirect(301, `/sections/${Number(req.params.id) || 0}`));

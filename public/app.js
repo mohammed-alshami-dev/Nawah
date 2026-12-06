@@ -322,7 +322,7 @@
       if (!queuedSave) localStorage.removeItem(draftKey);
       state.textContent = result.translationPending ? words.pending : words.saved;
       state.className = `save-state ${result.translationPending ? 'failed' : 'saved'}`;
-      if (!queuedSave) { location.href = `/?saved=${result.sectionId}#section-${result.sectionId}`; return; }
+      if (!queuedSave) { location.href = result.commented ? `/sections/${result.sectionId}?commented=1#comments-card` : `/?saved=${result.sectionId}#section-${result.sectionId}`; return; }
       if (queuedSave) {
         storeDraft();
         state.textContent = words.dirty;
