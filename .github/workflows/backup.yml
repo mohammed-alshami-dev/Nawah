@@ -1,0 +1,76 @@
+# Nightly encrypted backup of the whole database (accounts, sections, comments and uploaded files, which live in the
+# database). Each run keeps one encrypted file as a workflow artifact for 30 days; restoring is described in docs/backup.md.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions), entered by the owner, never committed:
+#   DATABASE_URL       the same connection string Render uses
+#   BACKUP_PASSPHRASE  a long random passphrase; without it the backups cannot be opened, so keep a copy somewhere safe
+# GitHub emails the repository owner when a scheduled run fails.
+name: Database backup
+
+on:
+  schedule:
+    - cron: '30 1 * * *' # every night at 01:30 UTC (04:30 in Gaza in winter)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check secrets
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Add the DATABASE_URL and BACKUP_PASSPHRASE repository secrets first (see docs/backup.md)."
+            exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 16 ]; then
+            echo "::error::BACKUP_PASSPHRASE is too short; use at least 16 characters."
+            exit 1
+          fi
+
+      - name: Dump and encrypt
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p out
+          # pg_dump must be at least as new as the server: read the server's major version, then use that image
+          MAJOR=$(docker run --rm -e DATABASE_URL postgres:17 sh -c 'psql "$DATABASE_URL" -Atc "SHOW server_version_num"' | cut -c1-2)
+          echo "Server major version: $MAJOR"
+          STAMP=$(date -u +%Y-%m-%d_%H%M)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          docker run --rm -e DATABASE_URL "postgres:$MAJOR" \
+            sh -c 'pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL"' > out/nawah.dump
+          SIZE=$(stat -c%s out/nawah.dump)
+          if [ "$SIZE" -lt 1024 ]; then echo "::error::The dump is unexpectedly small ($SIZE bytes)."; exit 1; fi
+          # the dump must list the main tables, otherwise something is wrong with the connection or the database
+          docker run --rm -v "$PWD/out:/out" "postgres:$MAJOR" pg_restore --list /out/nawah.dump > out/list.txt
+          for t in users teams projects sections attachments; do
+            grep -q "TABLE public $t " out/list.txt || { echo "::error::Table $t is missing from the dump."; exit 1; }
+          done
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE \
+            -in out/nawah.dump -out "out/nawah-$STAMP.dump.enc"
+          sha256sum "out/nawah-$STAMP.dump.enc" > "out/nawah-$STAMP.sha256"
+          rm out/nawah.dump out/list.txt
+          echo "Backup size: $(stat -c%s out/nawah-$STAMP.dump.enc) bytes (encrypted)"
+
+      - name: Keep the encrypted backup for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: nawah-backup-${{ env.STAMP }}
+          path: out/
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0

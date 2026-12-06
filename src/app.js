@@ -6,6 +6,7 @@ const { SECURE, ROOT } = require('./config');
 const { colorValue } = require('./repo');
 const { timing, stats } = require('./db');
 const { contrastText, page, emptyState } = require('./views');
+const { reportError } = require('./alerts');
 
 const app = express();
 app.disable('x-powered-by');
@@ -88,6 +89,8 @@ app.use((req, res) => {
 });
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   console.error('Unhandled error on', req.method, req.path, '-', err?.message);
+  // the route pattern (/sections/:id), not the address, so the same failure on different pages counts once
+  reportError(`${req.method} ${req.route?.path || req.path}`, err);
   if (res.headersSent) return;
   const en = req.lang === 'en';
   try {

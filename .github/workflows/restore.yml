@@ -1,0 +1,69 @@
+# Restores one backup into a SEPARATE, empty database (never the live one), so the data can be checked before Render
+# is pointed at it. Run it by hand from the Actions tab; the steps are in docs/backup.md.
+#
+# Needs the RESTORE_DATABASE_URL secret: the connection string of an empty database or Neon branch made for the restore.
+name: Restore a backup (into a separate database)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run ID of the backup to restore (the number at the end of the backup run address)'
+        required: true
+      confirm:
+        description: 'Type RESTORE to confirm'
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check inputs and secrets
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          RUN_ID: ${{ inputs.run_id }}
+          RESTORE_DATABASE_URL: ${{ secrets.RESTORE_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          [ "$CONFIRM" = "RESTORE" ] || { echo "::error::Type RESTORE in the confirm box."; exit 1; }
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::run_id must be a number."; exit 1; }
+          [ -n "$RESTORE_DATABASE_URL" ] || { echo "::error::Add the RESTORE_DATABASE_URL secret (an EMPTY database, see docs/backup.md)."; exit 1; }
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::The BACKUP_PASSPHRASE secret is missing."; exit 1; }
+          if [ "$RESTORE_DATABASE_URL" = "$DATABASE_URL" ]; then
+            echo "::error::RESTORE_DATABASE_URL is the live database. Restore into a separate empty database instead."; exit 1
+          fi
+
+      - name: Download the backup
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          pattern: nawah-backup-*
+          merge-multiple: true
+          path: in
+
+      - name: Check, decrypt and restore
+        env:
+          RESTORE_DATABASE_URL: ${{ secrets.RESTORE_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd in
+          sha256sum -c ./*.sha256
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in ./*.dump.enc -out nawah.dump
+          MAJOR=$(docker run --rm -e RESTORE_DATABASE_URL postgres:17 sh -c 'psql "$RESTORE_DATABASE_URL" -Atc "SHOW server_version_num"' | cut -c1-2)
+          # refuse to write into a database that already has the app's tables
+          HAS=$(docker run --rm -e RESTORE_DATABASE_URL "postgres:$MAJOR" sh -c "psql \"\$RESTORE_DATABASE_URL\" -Atc \"SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='users'\"")
+          [ "$HAS" = "0" ] || { echo "::error::The target database is not empty (it has a users table). Use a new empty database."; exit 1; }
+          docker run --rm -e RESTORE_DATABASE_URL -v "$PWD:/in" "postgres:$MAJOR" \
+            sh -c 'pg_restore --no-owner --no-acl --exit-on-error --dbname="$RESTORE_DATABASE_URL" /in/nawah.dump'
+          rm nawah.dump
+          docker run --rm -e RESTORE_DATABASE_URL "postgres:$MAJOR" sh -c 'psql "$RESTORE_DATABASE_URL" -Atc "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM sections) AS sections, (SELECT count(*) FROM attachments) AS files"'
+          echo "Restored. Check the data, then point Render's DATABASE_URL at this database if you want to switch."
