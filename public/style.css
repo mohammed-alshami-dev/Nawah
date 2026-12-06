@@ -406,3 +406,21 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .review-form textarea{width:100%}
 :root:root .review-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 :root:root .review-actions .btn{flex:1 1 140px}
+
+/* due dates */
+:root:root .due-chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;margin-inline-end:6px;background:var(--st-todo-bg);color:var(--st-todo)}
+:root:root .due-chip.soon{background:var(--st-review-bg);color:var(--st-review)}
+:root:root .due-chip.today{background:var(--st-doing-bg);color:var(--st-doing)}
+:root:root .due-chip.overdue{background:#fde8e8;color:#b42318}
+:root[data-theme="dark"]:root .due-chip.overdue{background:#4a1d1d;color:#ffb4ab}
+:root:root .due-chip.done{opacity:.65}
+:root:root .top-tags{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
+:root:root .due-group.overdue h2{color:#b42318}
+:root[data-theme="dark"]:root .due-group.overdue h2{color:#ffb4ab}
+:root:root .due-group h2 small{font-weight:500;opacity:.7}
+:root:root .due-table{display:grid;gap:8px;margin:12px 0 16px}
+:root:root .due-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line,#e6eaf1);border-radius:16px}
+:root:root .due-line span{display:flex;flex-direction:column;gap:2px;min-width:0}
+:root:root .due-line input[type=date]{width:auto;flex:0 0 auto}
+:root:root .due-link{margin-top:10px}
+@media(max-width:560px){:root:root .due-line{flex-direction:column;align-items:stretch}:root:root .due-line input[type=date]{width:100%}}

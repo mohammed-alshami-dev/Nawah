@@ -1,5 +1,6 @@
 // In-app notifications. Rows are written by notify*(); texts are built when shown, in the reader's language.
 const { text, enText, statusName } = require('./i18n');
+const { fmtDay } = require('./deadlines');
 
 const nowIso = () => new Date().toISOString();
 
@@ -56,7 +57,14 @@ function notificationText(req, n) {
       ? (en ? `${actor} (supervisor) approved ${t}` : `${actor} (المشرف) — اعتماد ${t}`)
       : (en ? `${actor} (supervisor) asked for changes to ${t}` : `${actor} (المشرف) — طلب تعديلات على ${t}`);
   }
-  if (n.type === 'assigned')return en ? `${actor} assigned ${t} to you` : `${actor} — أسند إليك ${t}`;
+  if (n.type === 'due') {
+    const day = d.due ? fmtDay(d.due, req.lang) : '';
+    if (d.kind === 'overdue') return en ? `${t} is overdue (due ${day})` : `${t} — تأخر عن موعده (${day})`;
+    if (d.kind === 'today') return en ? `${t} is due today` : `${t} — موعد تسليمه اليوم`;
+    return en ? `${t} is due on ${day}` : `${t} — موعد تسليمه ${day}`;
+  }
+  if (n.type === 'due_set') return en ? `${actor} set the due date of ${t}: ${d.due ? fmtDay(d.due, 'en') : ''}` : `${actor} — تحديد موعد تسليم ${t}: ${d.due ? fmtDay(d.due, 'ar') : ''}`;
+  if (n.type === 'assigned') return en ? `${actor} assigned ${t} to you` : `${actor} — أسند إليك ${t}`;
   if (n.type === 'comment_added') return en ? `${actor} commented on ${t}` : `${actor} — تعليق جديد على ${t}`;
   if (n.type === 'comment_deleted') return en ? `${actor} deleted a comment on ${t}` : `${actor} — حذف تعليق من ${t}`;
   return en ? `${actor} updated ${t}` : `${actor} — تحديث ${t}`;

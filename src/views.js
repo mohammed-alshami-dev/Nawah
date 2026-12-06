@@ -1,5 +1,6 @@
 const { enText, text, unitName, statusName, userName } = require('./i18n');
 const { isAdmin } = require('./permissions');
+const { dueState, fmtDay, localDay } = require('./deadlines');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
@@ -39,6 +40,7 @@ function page(req, title, body) {
   const links = req.user && !req.user.mustChange ? `<nav class="mainnav" aria-label="${ar ? 'التنقل الرئيسي' : 'Main navigation'}">
       <a href="/"${on((p) => p === '/' || p.startsWith('/sections/'))}>${text(req, 'الأقسام')}</a>
       <a href="/flow"${on((p) => p === '/flow')}>${text(req, 'مسار العمل')}</a>
+      <a href="/deadlines"${on((p) => p === '/deadlines')}>${text(req, 'المواعيد')}</a>
       <a href="/team"${on((p) => p.startsWith('/team'))}>${text(req, 'فريقي')}</a>
       ${isAdmin(req.user) ? `<a href="/admin"${on((p) => p.startsWith('/admin'))}>${text(req, 'لوحة الإدارة')}</a>` : ''}</nav>` : '';
   const bell = req.user && !req.user.mustChange ? `<a class="tool bell${path.startsWith('/notifications') ? ' on' : ''}" href="/notifications" aria-label="${text(req, 'الإشعارات')}" title="${text(req, 'الإشعارات')}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="bell-count" id="bell-count"${req.unread ? '' : ' hidden'}>${req.unread > 9 ? '9+' : req.unread}</span></a>` : '';
@@ -49,7 +51,7 @@ function page(req, title, body) {
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(req.csrf)}"><button type="submit">${text(req, 'خروج')}</button></form></div></details>` : '';
   const brandName = ar ? 'نواة' : 'Nawah';
   return `<!doctype html><html lang="${lang}" dir="${ar ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(text(req, title))} — ${brandName}</title><script src="/static/theme-boot.js"></script><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="icon" href="/static/nawah-mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/static/style.css?v=26"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=16" defer></script></head><body>
+<title>${esc(text(req, title))} — ${brandName}</title><script src="/static/theme-boot.js"></script><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="icon" href="/static/nawah-mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/static/style.css?v=27"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=16" defer></script></head><body>
 <header class="topbar"><a class="brand" href="/" aria-label="${brandName}"><img class="brand-logo on-light" src="/static/nawah-mark.png" alt="" width="38" height="36"><img class="brand-logo on-dark" src="/static/nawah-mark-dark.png" alt="" width="38" height="36"><span>${brandName}</span></a>${links}<div class="tools">${bell}${themeBtn}${langLink}${userMenu}</div></header><div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div><main>${body}</main></body></html>`;
 }
 // a centred card for empty lists, missing pages and errors; icon is one of the names below or "404"
@@ -63,6 +65,13 @@ const emptyState = (icon, title, sub, action = '') => `<section class="card empt
   : `<div class="empty-art${icon === 'warn' ? ' warn' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${EMPTY_ICONS[icon]}</svg></div>`}<h1>${title}</h1><p class="mut">${sub}</p>${action}</section>`;
 // initial in a coloured circle (same colour as the person's chip)
 const avatar = (id, name) => `<span class="av ${id ? 'c' + (id % 6) : 'team'}" aria-hidden="true">${esc(String(name || '?').trim().charAt(0) || '?')}</span>`;
+// the due date of a section, coloured by how close it is (nothing for complete sections)
+function dueChip(req, s, today = localDay()) {
+  if (!s.due_date) return '';
+  const state = dueState(s, today);
+  const label = state === 'overdue' ? `${text(req, 'متأخر')} · ` : state === 'today' ? `${text(req, 'اليوم')} · ` : '';
+  return `<span class="due-chip ${state || 'done'}" title="${text(req, 'موعد التسليم')}">${label}${esc(fmtDay(s.due_date, req.lang))}</span>`;
+}
 // the supervisor's last decision on a section; "changed since" when someone saved it after the approval
 function reviewBadge(req, s, reviewer, detailed = false) {
   if (!s.review_state) return '';
@@ -91,4 +100,4 @@ const projectTabs = (req, info, to = '') => info.all.length > 1
   ? `<div class="tabs project-tabs" aria-label="${req.lang === 'en' ? 'Projects' : 'المشاريع'}">${info.all.map((p) => `<a class="${p.id === info.id ? 'on' : ''}" href="/project/${p.id}${to ? '?to=' + to : ''}">${esc(p.name)}</a>`).join('')}</div>` : '';
 const noProjectPage = (req) => page(req, 'الأقسام', `<section class="card"><h1>${text(req, 'لا يوجد مشروع بعد')}</h1><p class="mut">${text(req, 'لست عضوًا في أي فريق. اطلب من المدير إضافتك إلى فريق.')}</p></section>`);
 
-module.exports = { reviewBadge, emptyState, avatar, unitLabel, projectTabs, noProjectPage, esc, nowIso, fmt, chip, pill, page, csrfField, contrastText, dependencyPresentation, dependencyNoteMarkup };
+module.exports = { dueChip, reviewBadge, emptyState, avatar, unitLabel, projectTabs, noProjectPage, esc, nowIso, fmt, chip, pill, page, csrfField, contrastText, dependencyPresentation, dependencyNoteMarkup };

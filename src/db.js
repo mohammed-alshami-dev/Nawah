@@ -134,6 +134,14 @@ ALTER TABLE sections ADD COLUMN IF NOT EXISTS planned_specialty TEXT;
 ALTER TABLE sections ADD COLUMN IF NOT EXISTS review_state TEXT;
 ALTER TABLE sections ADD COLUMN IF NOT EXISTS reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE sections ADD COLUMN IF NOT EXISTS reviewed_at TEXT;
+-- due dates (a plain day, YYYY-MM-DD) set by the team leader, and the reminders already sent for them
+ALTER TABLE sections ADD COLUMN IF NOT EXISTS due_date TEXT;
+CREATE INDEX IF NOT EXISTS sections_due ON sections(due_date) WHERE due_date IS NOT NULL AND archived=0;
+CREATE TABLE IF NOT EXISTS reminder_log(
+  section_id INTEGER NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL, due_date TEXT NOT NULL, sent_at BIGINT NOT NULL,
+  PRIMARY KEY(section_id, user_id, kind, due_date));
 `);
 }
 

@@ -60,4 +60,12 @@ const supervisorInviteMail = (to, inviter, team, password, days) => ({ to, subje
 const supervisorAddedMail = (to, inviter, team) => ({ to, subject: 'أُضفت مشرفًا على مشروع في نواة',
   text: `أضافك ${inviter} مشرفًا على مشروع فريق «${team}». ادخل بحسابك المعتاد، وستجد المشروع في أعلى صفحة الأقسام:\n${appUrl()}/login\n\n---\n${inviter} added you as the supervisor of the team "${team}". Sign in as usual: ${appUrl()}/login` });
 
-module.exports = { mailReady, appUrl, sendMail, codeMail, existsMail, inviteMail, addedMail, supervisorInviteMail, supervisorAddedMail };
+// one email a day per person, listing every task that is due soon, due today or late
+const dueMail = (to, name, items, dayAr, dayEn) => {
+  const label = { soon: ['يقترب موعد تسليمه', 'due soon'], today: ['موعد تسليمه اليوم', 'due today'], overdue: ['تأخر عن موعد تسليمه', 'overdue'] };
+  const late = items.some((i) => i.kind === 'overdue'), today = items.some((i) => i.kind === 'today');
+  return { to, subject: late ? 'تذكير: مهام متأخرة في نواة' : today ? 'تذكير: مهام موعد تسليمها اليوم في نواة' : 'تذكير: يقترب موعد تسليم مهام في نواة',
+    text: `أهلًا ${name}\n\n${items.map((i) => `• ${i.title} (${i.project}) — ${label[i.kind][0]}: ${dayAr(i.due)}\n  ${appUrl()}/sections/${i.id}`).join('\n')}\n\nكل المواعيد: ${appUrl()}/deadlines\n\n---\n${items.map((i) => `• ${i.title} (${i.project}) — ${label[i.kind][1]}: ${dayEn(i.due)}`).join('\n')}\nAll deadlines: ${appUrl()}/deadlines` };
+};
+
+module.exports = { dueMail, mailReady, appUrl, sendMail, codeMail, existsMail, inviteMail, addedMail, supervisorInviteMail, supervisorAddedMail };

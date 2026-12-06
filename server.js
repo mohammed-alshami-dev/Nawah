@@ -4,6 +4,7 @@ const { ready } = require('./src/seed');
 const { pool, db } = require('./src/db');
 const { PORT, IS_MAIN, ADMIN_USERNAME } = require('./src/config');
 const { reportError, setAdminEmail } = require('./src/alerts');
+const { maybeRunReminders } = require('./src/deadlines');
 
 if (IS_MAIN) {
   // errors outside a request: email the owner, then (for a crash) let Render restart the server
@@ -31,6 +32,10 @@ if (IS_MAIN) {
     ]).catch((e) => { console.error('Cleanup failed:', e.message); reportError('hourly cleanup', e); });
     cleanup();
     setInterval(cleanup, 60 * 60 * 1000).unref();
+    // due-date reminders: checked at start (a scheduled GitHub job wakes the server each morning) and every 30 minutes
+    const remind = () => maybeRunReminders().catch((e) => { console.error('Reminders failed:', e.message); reportError('due-date reminders', e); });
+    remind();
+    setInterval(remind, 30 * 60 * 1000).unref();
     const stop = () => server.close(() => pool.end().finally(() => process.exit(0)));
     process.on('SIGTERM', stop);
     process.on('SIGINT', stop);

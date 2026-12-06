@@ -1,0 +1,26 @@
+# Wakes the site every morning so the daily due-date reminders go out even when nobody has opened it yet
+# (a sleeping free Render service runs nothing). The server sends the reminders itself once it is awake.
+name: Morning wake-up
+
+on:
+  schedule:
+    - cron: '30 5 * * *' # 05:30 UTC = 07:30 in Gaza in winter, 08:30 in summer
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Open the site
+        run: |
+          for i in 1 2 3 4; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 https://nawah-8mpw.onrender.com/login) || code=000
+            echo "Attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 30
+          done
+          echo "::error::The site did not answer."
+          exit 1

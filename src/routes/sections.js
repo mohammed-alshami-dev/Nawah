@@ -10,7 +10,7 @@ const { canPlan } = require('../planning');
 const { SPECIALTIES } = require('../accounts');
 const { notifyProject, notifyUser, notifySome } = require('../notifications');
 const A = require('../attachments');
-const { esc, unitLabel, nowIso, fmt, chip, pill, page, csrfField, dependencyPresentation, dependencyNoteMarkup, reviewBadge } = require('../views');
+const { esc, unitLabel, nowIso, fmt, chip, pill, page, csrfField, dependencyPresentation, dependencyNoteMarkup, reviewBadge, dueChip } = require('../views');
 
 const router = express.Router();
 
@@ -55,7 +55,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   }
   let h = `<p class="crumb"><a href="/">${text(req, '← كل الأقسام')}</a> · ${text(req, 'الوحدة')} ${s.unit}: ${unitLabel(req, s.unit, unitNames)}</p>${dependencyNoteMarkup(req, dependencyPresentationForSection, true)}
   <div class="sec-layout"><div class="sec-main"><form id="section-form" class="section-form" method="post" action="/sections/${s.id}/save-all" data-baseline="${esc(JSON.stringify({ content: s.content, status: s.status, mode: s.edit_mode, editor: s.editor_id == null ? '' : String(s.editor_id) }))}">${csrfField(req)}
-  <section class="card"><div class="top"><h1>${esc(text(req, s.title))}</h1>${pill(s.status, req)}</div>
+  <section class="card"><div class="top"><h1>${esc(text(req, s.title))}</h1><span class="top-tags">${dueChip(req, s)}${pill(s.status, req)}</span></div>
   <p class="meta2">${text(req, 'المسؤول:')} ${chip(owner, req.lang)}${s.edit_mode === 'team' && owner ? ` · ${text(req, 'التعديل مفتوح للفريق')}` : ''}${s.edit_mode === 'person' ? ` · ${text(req, 'يشاركه التعديل:')} ${chip(U[s.editor_id], req.lang)}` : ''}${s.updated_at ? ` · ${text(req, 'آخر تعديل')} ${esc(fmt(s.updated_at, req.lang))} ${text(req, 'بواسطة')} ${esc(userName(req, U[s.updated_by]) || '')}` : ''}</p>${reviewBadge(req, s, U[s.reviewed_by], true)}
   ${s.hint ? `<p class="hint">💡 ${esc(text(req, s.hint))}</p>` : ''}`;
   const displayedContent = sectionText(s, req.lang);
@@ -105,7 +105,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
     const team = (await projectMembers(s.project_id)).filter((u) => u.active);
     h += `<section class="card" id="assign"><h2>${text(req, 'إسناد المهمة')}</h2>${req.query.assigned ? `<p class="form-success" role="status">${text(req, 'تم إسناد المهمة')}</p>` : ''}${plannedNote}
     <form method="post" action="/sections/${s.id}/owner" class="assign-form">${csrfField(req)}<label>${text(req, 'المسؤول:')}<select name="owner"><option value="">${text(req, 'الفريق كله (بدون مسؤول)')}</option>${team.map((u) => `<option value="${u.id}"${u.id === s.owner_id ? ' selected' : ''}>${esc(userName(req, u))}</option>`).join('')}</select></label>
-    <button class="btn" type="submit">${text(req, 'إسناد')}</button></form></section>`;
+    <button class="btn" type="submit">${text(req, 'إسناد')}</button></form><p class="mut due-link"><a href="/deadlines#edit">${text(req, s.due_date ? 'تعديل موعد التسليم' : 'تحديد موعد التسليم')}</a></p></section>`;
   } else h += plannedNote ? `<section class="card">${plannedNote}</section>` : '';
   h += `<section class="card" id="attachments"><h2>${text(req, 'الملفات والروابط')} (${attachments.length})</h2>
   ${att ? `<p class="${att[0] === 'ok' ? 'form-success' : 'form-alert'}" role="status">${text(req, att[1])}</p>` : ''}

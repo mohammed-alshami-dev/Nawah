@@ -5,7 +5,7 @@ const { STATUS, text, statusName, userName } = require('../i18n');
 const { dependencyRowsFor, users } = require('../repo');
 const { currentProject } = require('../projects');
 const { canPlan, isEmptyProject } = require('../planning');
-const { esc, unitLabel, chip, pill, page, projectTabs, noProjectPage, dependencyPresentation, dependencyNoteMarkup, reviewBadge } = require('../views');
+const { esc, unitLabel, chip, pill, page, projectTabs, noProjectPage, dependencyPresentation, dependencyNoteMarkup, reviewBadge, dueChip } = require('../views');
 
 const router = express.Router();
 
@@ -52,7 +52,7 @@ router.get('/', needLogin, async (req, res) => {
       const presentation = dependencyPresentation(req, s, dependenciesBySection.get(s.id) || []);
       const editLabel = s.edit_mode === 'team' ? text(req, 'مفتوح التعديل للجميع') : s.edit_mode === 'person' && s.editor_id ? `${text(req, 'مفتوح التعديل لـ')} ${userName(req, U[s.editor_id])}` : '';
       return `<a class="row" id="section-${s.id}" href="/sections/${s.id}">
-      <div class="t"><span class="section-title">${esc(text(req, s.title))}</span>${dependencyNoteMarkup(req, presentation)}</div><span class="meta">${chip(U[s.owner_id], req.lang)}${editLabel ? `<span class="open">${esc(editLabel)}</span>` : ''}${!s.owner_id && s.planned_name ? `<span class="open planned">${text(req, 'مخصصة لـ')} ${esc(s.planned_name)}</span>` : ''}${s.cc ? `<span class="cc">💬 ${s.cc}</span>` : ''}${reviewBadge(req, s)}${pill(s.status, req)}</span></a>`;
+      <div class="t"><span class="section-title">${esc(text(req, s.title))}</span>${dependencyNoteMarkup(req, presentation)}</div><span class="meta">${chip(U[s.owner_id], req.lang)}${editLabel ? `<span class="open">${esc(editLabel)}</span>` : ''}${!s.owner_id && s.planned_name ? `<span class="open planned">${text(req, 'مخصصة لـ')} ${esc(s.planned_name)}</span>` : ''}${s.cc ? `<span class="cc">💬 ${s.cc}</span>` : ''}${dueChip(req, s)}${reviewBadge(req, s)}${pill(s.status, req)}</span></a>`;
     }).join('') + '</div>';
   }
   res.send(page(req, 'الأقسام', html));

@@ -87,6 +87,13 @@ Object.assign(EN, {
   'المشرف يطّلع على الملفات ولا يضيفها.':'Supervisors can open files but not add them.','بانتظار مراجعتك':'Waiting for your review',
   'أنت مشرف هذا المشروع: تطّلع على كل الأقسام، وتعلّق عليها، وتعتمد الأقسام الجاهزة أو تطلب تعديلات.':'You supervise this project: read every section, comment, and approve finished sections or ask for changes.',
 });
+Object.assign(EN, {
+  'المواعيد':'Deadlines','متأخرة':'Overdue','خلال الأسبوع القادم':'In the next 7 days','لاحقًا':'Later','بدون موعد':'No due date','مكتملة':'Complete',
+  'تحديد المواعيد':'Set due dates','حفظ المواعيد':'Save due dates','تم حفظ المواعيد':'Due dates saved.','بعض التواريخ غير صحيحة ولم تُحفظ.':'Some dates were not valid and were not saved.',
+  'حدّد موعد تسليم لكل مهمة. يصل صاحب المهمة تذكير بالبريد قبل الموعد بيومين، ويوم الموعد، وإذا تأخر.':'Set a due date for each task. Its owner gets an email reminder two days before, on the day, and if it is late.',
+  'تحديد المواعيد لقائد الفريق فقط.':'Only the team leader can set due dates.','موعد التسليم':'Due date','متأخر':'Late','اليوم':'Today',
+  'تعديل موعد التسليم':'Change the due date','تحديد موعد التسليم':'Set a due date',
+});
 const unitName = (req, n) => req.lang === 'en' ? enText(UNITS[n]) : UNITS[n];
 const statusName = (req, status) => req.lang === 'en' ? enText(STATUS[status] || status) : STATUS[status] || status;
 const userName = (req, user) => user && req.lang === 'en' ? enText(user.name) : user?.name;
