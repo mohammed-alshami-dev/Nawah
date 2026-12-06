@@ -495,3 +495,17 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .vh-entry .mut{font-size:12px}
 :root:root .row .vc{cursor:pointer;padding:3px 9px;border-radius:999px;background:var(--st-todo-bg);text-decoration:none}
 :root:root .row .vc:hover,:root:root .row .vc:focus-visible{background:var(--st-done-bg);color:var(--st-done);outline:none}
+
+/* writing assistant */
+:root:root .ai-box{margin:-4px 0 6px;padding:12px 14px;border:1px dashed var(--nv-line,var(--line));border-radius:12px;background:var(--nv-soft,#f6f8fa)}
+:root:root .ai-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:10px}
+:root:root .ai-head .mut{font-size:12px}
+:root:root .ai-actions{display:flex;flex-wrap:wrap;gap:8px}
+:root:root .ai-actions .btn{min-height:38px;padding:7px 14px;font-size:13px}
+:root:root .ai-actions .btn:disabled{opacity:.55;cursor:wait}
+:root:root .ai-result{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+:root:root .ai-status{margin:0 0 8px;font-size:13px}
+:root:root .ai-text{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.9;max-height:360px;overflow:auto}
+:root:root .ai-output ul{margin:0;padding-inline-start:20px;display:grid;gap:6px;font-size:14px;line-height:1.8}
+:root:root .ai-use{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+:root:root .ai-use .btn{min-height:38px;padding:7px 16px;font-size:13px}

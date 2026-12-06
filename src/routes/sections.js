@@ -11,6 +11,9 @@ const { SPECIALTIES } = require('../accounts');
 const { notifyProject, notifyUser, notifySome } = require('../notifications');
 const A = require('../attachments');
 const { recordVersion, diffLines } = require('../versions');
+const { aiReady, isFake } = require('../ai');
+const SAI = require('../sectionai');
+const { phaseName } = require('../export');
 const { esc, unitLabel, nowIso, fmt, chip, pill, page, csrfField, dependencyPresentation, dependencyNoteMarkup, reviewBadge, dueChip } = require('../views');
 
 const router = express.Router();
@@ -64,6 +67,11 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   if (edit) {
     h += `<label>${text(req, 'الحالة')}<select name="status">${Object.entries(STATUS).map(([k]) => `<option value="${k}"${k === s.status ? ' selected' : ''}>${statusName(req, k)}</option>`).join('')}</select></label>
     <label>${text(req, 'المحتوى')}<textarea name="content" rows="14" maxlength="50000" placeholder="${text(req, 'اكتب هنا...')}">${esc(displayedContent)}</textarea></label>`;
+    if (aiReady()) h += `<div class="ai-box" id="ai-box" data-section="${s.id}" data-csrf="${esc(req.csrf)}" data-lang="${req.lang === 'en' ? 'en' : 'ar'}">
+      <div class="ai-head"><b>✨ ${text(req, 'مساعد الكتابة')}</b><span class="mut">${text(req, 'يقترح فقط، ولا يُحفظ شيء حتى تضغط «حفظ التغييرات».')}${isFake() ? ` <b>${text(req, '(وضع تجريبي)')}</b>` : ''}</span></div>
+      <div class="ai-actions"><button type="button" class="btn ghost" data-ai="draft">${text(req, 'اقترح مسودة')}</button><button type="button" class="btn ghost" data-ai="improve">${text(req, 'حسّن الصياغة')}</button><button type="button" class="btn ghost" data-ai="review">${text(req, 'راجع النص')}</button></div>
+      <div class="ai-result" hidden><p class="ai-status mut" role="status" aria-live="polite"></p><div class="ai-output"></div>
+        <div class="ai-use" hidden><button type="button" class="btn" data-ai-use="replace">${text(req, 'استبدل النص بهذا')}</button><button type="button" class="btn ghost" data-ai-use="append">${text(req, 'أضفه في النهاية')}</button><button type="button" class="link" data-ai-use="close">${text(req, 'تجاهل')}</button></div></div></div>`;
   } else {
     h += displayedContent ? `<div class="content">${esc(displayedContent)}</div>` : `<p class="mut">${text(req, 'لم يُكتب شيء بعد.')}</p>`;
     h += `<p class="lock">${text(req, s.viewerIsSupervisor ? '🔒 أنت مشرف المشروع: تقرأ وتعلّق، وتعتمد القسم أو تطلب تعديلات من بطاقة المراجعة.' : '🔒 للعرض فقط. يمكنك كتابة تعليق في الأسفل.')}</p>`;
@@ -130,6 +138,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
       <label>${text(req, 'عنوان (اختياري)')}<input name="title" maxlength="120"></label><button class="btn ghost" type="submit">${text(req, 'إضافة الرابط')}</button></form>
   </div>`}</section></div></div>${toolbar}`;
 
+  if (edit && aiReady()) h += '<script src="/static/section-ai.js?v=1" defer></script>';
   res.send(page(req, s.title, h));
 });
 router.post('/sections/:id/owner', needLogin, needCsrf, async (req, res) => {
@@ -266,6 +275,46 @@ router.post('/comments/:id/delete', needLogin, needCsrf, async (req, res) => {
   });
   if (req.get('X-Requested-With') === 'fetch') return res.json({ ok: true, id: c.id, sectionId: c.section_id });
   res.redirect(c ? `/sections/${c.section_id}` : '/');
+});
+
+// ---------- writing assistant ----------
+const aiRunning = new Set(); // one request per person at a time
+const aiLimit = (name, fallback) => Number(process.env[name]) || fallback;
+async function takeSectionQuota(projectId, userId) {
+  const since = Date.now() - 864e5;
+  const n = async (where, ...params) => Number((await db.prepare(`SELECT COUNT(*) n FROM ai_usage WHERE created_at>? ${where}`).get(since, ...params)).n);
+  if (await n("AND kind='section' AND user_id=?", userId) >= aiLimit('AI_DAILY_SECTION_PER_USER', 20)) return false;
+  if (await n("AND kind='section' AND project_id=?", projectId) >= aiLimit('AI_DAILY_SECTION_PER_PROJECT', 60)) return false;
+  if (await n('') >= aiLimit('AI_DAILY_TOTAL', 300)) return false;
+  await db.prepare("INSERT INTO ai_usage(project_id,user_id,created_at,kind) VALUES(?,?,?,'section')").run(projectId, userId, Date.now());
+  return true;
+}
+router.post('/sections/:id/ai', needLogin, needCsrf, async (req, res) => {
+  const en = req.lang === 'en';
+  const fail = (status, ar, enText) => res.status(status).json({ error: en ? enText : ar });
+  const s = await db.prepare('SELECT * FROM sections WHERE id=? AND archived=0').get(Number(req.params.id));
+  if (!s || !(await canViewProject(req.user, s.project_id))) return fail(404, 'القسم غير موجود.', 'Section not found.');
+  s.viewerIsSupervisor = await isSupervisor(req.user, s.project_id);
+  if (!canEdit(req.user, s)) return fail(403, 'المساعد متاح لمن يملك صلاحية تعديل القسم.', 'The assistant is for people who can edit this section.');
+  if (!aiReady()) return fail(503, 'المساعد غير مفعّل على الموقع حاليًا.', 'The assistant is not set up on this site yet.');
+  const action = SAI.ACTIONS.includes(req.body.action) ? req.body.action : null;
+  if (!action) return fail(400, 'طلب غير معروف.', 'Unknown request.');
+  const current = String(req.body.content ?? sectionText(s, req.lang) ?? '');
+  if (action !== 'draft' && current.trim().length < 20) return fail(400, 'اكتب بضعة أسطر أولًا، ثم اطلب تحسينها أو مراجعتها.', 'Write a few lines first, then ask to improve or review them.');
+  if (current.length > SAI.MAX_INPUT) return fail(400, 'النص طويل جدًّا على المساعد. جرّب على جزء منه.', 'The text is too long for the assistant. Try it on a part of it.');
+  if (aiRunning.has(req.user.id)) return fail(429, 'هناك طلب قيد التنفيذ. انتظر لحظة.', 'A request is already running. Wait a moment.');
+  if (!(await takeSectionQuota(s.project_id, req.user.id))) return fail(429, 'وصلت للحد اليومي لطلبات المساعد. جرّب غدًا.', 'You reached today’s limit for the assistant. Try again tomorrow.');
+  aiRunning.add(req.user.id);
+  try {
+    const p = await db.prepare('SELECT name,unit_names,brief FROM projects WHERE id=?').get(s.project_id);
+    let brief = {};
+    try { brief = JSON.parse(p?.brief || '{}') || {}; } catch { /* no saved brief */ }
+    const siblings = (await db.prepare('SELECT title FROM sections WHERE project_id=? AND archived=0 AND id<>? ORDER BY unit,pos LIMIT 30').all(s.project_id, s.id)).map((r) => text(req, r.title));
+    const result = await SAI.assist(action, { project: p?.name || '', description: brief.description || '', tech: brief.tech || '', phase: phaseName(req, s.unit, p?.unit_names),
+      title: text(req, s.title), hint: s.hint ? text(req, s.hint) : '', siblings, text: current }, req.lang);
+    if (!result) return fail(502, 'لم يصل رد صالح من المساعد. حاول مرة أخرى بعد قليل.', 'The assistant did not send a usable answer. Try again in a moment.');
+    res.json({ ok: true, action, ...result });
+  } finally { aiRunning.delete(req.user.id); }
 });
 
 // ---------- version history ----------

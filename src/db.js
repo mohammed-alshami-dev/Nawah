@@ -148,6 +148,10 @@ CREATE TABLE IF NOT EXISTS section_versions(id SERIAL PRIMARY KEY,
   user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   content TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'edit', restored_from INTEGER);
 CREATE INDEX IF NOT EXISTS section_versions_section ON section_versions(section_id, id DESC);
+-- what an AI call was for (plan: the planning assistant; section: the writing assistant inside a section)
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'plan';
+-- the idea the plan was built from (title, description, technologies), kept for the writing assistant
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS brief TEXT;
 `);
 }
 

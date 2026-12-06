@@ -95,4 +95,4 @@ async function docxBuffer(data) {
 // a safe download name: the project name without characters file systems refuse
 const fileName = (name, ext) => `${String(name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 80) || 'project'}.${ext}`;
 
-module.exports = { exportData, docxBuffer, fileName };
+module.exports = { exportData, docxBuffer, fileName, phaseName };

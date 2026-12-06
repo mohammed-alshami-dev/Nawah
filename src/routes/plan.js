@@ -35,8 +35,8 @@ const running = new Set(); // one generation per project at a time
 async function takeQuota(projectId, userId) {
   const since = Date.now() - 864e5;
   const n = async (where, ...params) => Number((await db.prepare(`SELECT COUNT(*) n FROM ai_usage WHERE created_at>? ${where}`).get(since, ...params)).n);
-  if (await n('AND project_id=?', projectId) >= limit('AI_DAILY_PER_PROJECT', 8)) return false;
-  if (await n('AND user_id=?', userId) >= limit('AI_DAILY_PER_USER', 12)) return false;
+  if (await n("AND kind='plan' AND project_id=?", projectId) >= limit('AI_DAILY_PER_PROJECT', 8)) return false;
+  if (await n("AND kind='plan' AND user_id=?", userId) >= limit('AI_DAILY_PER_USER', 12)) return false;
   if (await n('') >= limit('AI_DAILY_TOTAL', 300)) return false;
   await db.prepare('INSERT INTO ai_usage(project_id,user_id,created_at) VALUES(?,?,?)').run(projectId, userId, Date.now());
   return true;
@@ -266,7 +266,7 @@ router.post('/plan/approve', needLogin, needCsrf, async (req, res) => {
         if (sectionIds.has(d.on)) await tx.prepare('INSERT INTO section_deps(section_id,depends_on_section_id,dependency_type) VALUES(?,?,?)').run(sectionIds.get(c.index), sectionIds.get(d.on), d.type);
       }
     }
-    await tx.prepare('UPDATE projects SET unit_names=? WHERE id=?').run(JSON.stringify(plan.phases), project.id);
+    await tx.prepare('UPDATE projects SET unit_names=?, brief=? WHERE id=?').run(JSON.stringify(plan.phases), JSON.stringify({ title: draft.input?.title || '', description: draft.input?.description || '', tech: draft.input?.tech || '' }), project.id);
     await tx.prepare('DELETE FROM plan_drafts WHERE project_id=?').run(project.id);
     return true;
   });
