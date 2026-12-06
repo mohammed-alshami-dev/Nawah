@@ -76,7 +76,7 @@ fNote:"إنشاء الحساب متاح فقط بعد تقييم فكرتك. ي�
 pTag:"نسخة مصغّرة",pPhases:"مراحل المشروع",pFirst:"أولى المهام",weeks:"أسبوعًا",tasksWord:"المهام",days:"أيام",
 feas:{feasible:"قابلة للتنفيذ",needs_scope:"تحتاج إلى تضييق النطاق",hard:"صعبة بالمدة والفريق الحاليين"},
 lockedLine:"مهام أخرى عددها {n}، وارتباطات بين المهام عددها {l}، مع توزيع الأدوار، تظهر في مسارك الكامل:",
-rT:"هل أعجبتك الخطة؟",rS:"أنشئ حسابك الآن: تجد فريقك ومشروعك والخطة الكاملة جاهزة للمراجعة، ثم تدعو زملاءك.",rName:"اسمك",rEmail:"بريدك الإلكتروني",rSpec:"تخصصك",rPick:"اختر تخصصك",rPhone:"رقم واتساب (اختياري)",rUni:"الجامعة (اختياري)",
+rT:"هل أعجبتك الخطة؟",rS:"أنشئ حسابك الآن: أضف أعضاء فريقك وتخصصاتهم، فتُبنى خطتك الكاملة عليهم لتراجعها وتعتمدها، وتصلهم الدعوات تلقائيًا.",rName:"اسمك",rEmail:"بريدك الإلكتروني",rSpec:"تخصصك",rPick:"اختر تخصصك",rPhone:"رقم واتساب (اختياري)",rUni:"الجامعة (اختياري)",
 rConsent:"أوافق على أن تراجع الإدارة بياناتي وتراسلني على بريدي",rGo:"أنشئ حسابي وافتح الخطة كاملة",rDone:"وصلنا طلبك. سنراجعه ونرسل لك بريدًا فيه بيانات الدخول عند قبوله.",
 specs:{frontend:"واجهات أمامية",backend:"خلفية",mobile:"تطبيقات جوال",database:"قواعد بيانات",design:"تصميم",analysis:"تحليل وتوثيق",ai:"ذكاء اصطناعي",other:"آخر"},
 e_input:"راجع الحقول: الوصف 30 حرفًا على الأقل، ولا بد من الموافقة.",e_quota:"بلغ التقييم المجاني حدّه لهذا اليوم. حاول غدًا.",e_busy:"الخدمة مشغولة الآن. حاول بعد قليل.",e_closed:"التقييم غير متاح حاليًا.",e_net:"تعذّر الاتصال. تحقق من الإنترنت وحاول مجددًا."});
@@ -87,7 +87,7 @@ fNote:"You can create an account only after your idea is assessed. What you writ
 pTag:"Mini preview",pPhases:"Project phases",pFirst:"First tasks",weeks:"weeks",tasksWord:"Tasks",days:"days",
 feas:{feasible:"Feasible",needs_scope:"Needs a narrower scope",hard:"Hard with this time and team"},
 lockedLine:"Plus {n} more tasks and {l} links between them, with roles assigned, in your full workflow:",
-rT:"Like the plan?",rS:"Create your account now: your team, project and the full plan are ready to review, then invite your teammates.",rName:"Your name",rEmail:"Your email",rSpec:"Your speciality",rPick:"Choose your speciality",rPhone:"WhatsApp number (optional)",rUni:"University (optional)",
+rT:"Like the plan?",rS:"Create your account now: add your teammates and their specialities, the full plan is built on them for you to review and approve, and their invitations go out automatically.",rName:"Your name",rEmail:"Your email",rSpec:"Your speciality",rPick:"Choose your speciality",rPhone:"WhatsApp number (optional)",rUni:"University (optional)",
 rConsent:"I agree that the team reviews my details and emails me",rGo:"Create my account and open the full plan",rDone:"We got your request. We will review it and email your sign-in details once it is approved.",
 specs:{frontend:"Frontend",backend:"Backend",mobile:"Mobile apps",database:"Databases",design:"Design",analysis:"Analysis & docs",ai:"AI",other:"Other"},
 e_input:"Check the fields: the description needs 30 characters and you must agree.",e_quota:"The free assessment limit for today has been reached. Try tomorrow.",e_busy:"The service is busy. Try again shortly.",e_closed:"Assessment is not available right now.",e_net:"Connection failed. Check your internet and try again."});
