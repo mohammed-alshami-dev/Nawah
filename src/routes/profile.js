@@ -36,7 +36,7 @@ async function profileBody(req, u, own) {
   const name = userName(req, u);
   const spec = u.specialty && SPECIALTIES[u.specialty] ? text(req, SPECIALTIES[u.specialty]) : '';
   const link = u.link ? `<a href="${esc(u.link)}" target="_blank" rel="noopener noreferrer nofollow"><bdi dir="ltr">${esc(u.link.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</bdi></a>` : '';
-  const head = `<section class="card profile-head">${avatar(u.id, name).replace('class="av ', 'class="av profile-av ')}<div class="profile-id"><h1>${esc(name)}</h1>
+  const head = `<section class="card profile-head"><div class="profile-av-wrap">${avatar(u.id, name).replace('class="av ', 'class="av profile-av ')}${own ? `<a class="profile-cam" href="#photo" title="${text(req, 'تغيير الصورة')}" aria-label="${text(req, 'تغيير الصورة')}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4ZM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></a>` : ''}</div><div class="profile-id"><h1>${esc(name)}</h1>
     <p class="mut">${[spec, ...teams.map((t) => `${text(req, ROLE[t.role] || 'عضو في الفريق')} · ${esc(t.team_name)}`)].filter(Boolean).join(' — ')}</p>
     ${u.bio ? `<p class="profile-bio">${esc(u.bio)}</p>` : own ? `<p class="mut">${text(req, 'لم تكتب نبذة عنك بعد.')}</p>` : ''}
     <p class="profile-contact">${u.email ? `<a href="mailto:${esc(u.email)}"><bdi dir="ltr">${esc(u.email)}</bdi></a>` : ''}${link ? ` · ${link}` : ''}</p>
@@ -79,9 +79,15 @@ router.get('/profile', needLogin, async (req, res) => {
       ${isSupervisorSomewhere && !u.specialty ? '' : `<label>${text(req, 'التخصص')}<select name="specialty"><option value="">—</option>${Object.entries(SPECIALTIES).map(([k, v]) => `<option value="${k}"${k === u.specialty ? ' selected' : ''}>${text(req, v)}</option>`).join('')}</select></label>`}
       <label>${text(req, 'نبذة قصيرة عنك')}<textarea name="bio" rows="3" maxlength="${MAX_BIO}" placeholder="${text(req, 'مثال: طالب هندسة برمجيات، أحب تصميم قواعد البيانات.')}">${esc(u.bio || '')}</textarea></label>
       <label>${text(req, 'رابط (GitHub أو LinkedIn أو معرض أعمالك)')}<input name="link" type="url" value="${esc(u.link || '')}" maxlength="300" placeholder="https://" dir="ltr"></label>
-      <p class="mut">${text(req, 'البريد الإلكتروني')}: <bdi dir="ltr">${esc(u.email || '—')}</bdi> · <a href="/password">${text(req, 'تغيير كلمة السر')}</a></p>
+      <p class="mut">${text(req, 'البريد الإلكتروني')}: <bdi dir="ltr">${esc(u.email || '—')}</bdi></p>
       <button class="btn" type="submit">${text(req, 'حفظ')}</button></form></section>`;
-  res.send(page(req, 'ملفي الشخصي', `<div class="profile-page">${await profileBody(req, u, true)}${photoCard}${form}</div><script src="/static/photo.js?v=1" defer></script>`));
+  const pw = { ok: ['form-success', 'تم تغيير كلمة السر. خرجت أجهزتك الأخرى من الحساب.'], old: ['form-alert', 'كلمة المرور الحالية غير صحيحة.'], short: ['form-alert', 'كلمة المرور الجديدة يجب أن تتكون من 8 أحرف على الأقل.'], match: ['form-alert', 'كلمتا المرور الجديدتان غير متطابقتين.'] }[req.query.pw];
+  const passField = (id, field, label, autocomplete, extra = '') => `<label>${text(req, label)}<span class="password-control"><input id="${id}" type="password" name="${field}" required autocomplete="${autocomplete}" ${extra}><button class="password-toggle" type="button" data-password-toggle="${id}" data-show-label="${text(req, 'أظهر كلمة المرور')}" data-hide-label="${text(req, 'أخفِ كلمة المرور')}" aria-label="${text(req, 'أظهر كلمة المرور')}">${text(req, 'أظهر كلمة المرور')}</button></span></label>`;
+  const passwordCard = `<section class="card" id="password"><h2>${text(req, 'تغيير كلمة السر')}</h2>${pw ? `<p class="${pw[0]}" role="status">${text(req, pw[1])}</p>` : ''}
+    <form method="post" action="/password" class="profile-form">${csrfField(req)}<input type="hidden" name="from" value="profile">
+      ${passField('pw-old', 'old', 'الحالية', 'current-password')}${passField('pw-new', 'new', 'الجديدة', 'new-password', 'minlength="8"')}${passField('pw-confirm', 'confirm', 'تأكيد كلمة المرور الجديدة', 'new-password', 'data-match-password="new"')}
+      <p class="mut">${text(req, '8 أحرف على الأقل. عند التغيير تخرج أجهزتك الأخرى من الحساب.')}</p><button class="btn" type="submit">${text(req, 'تغيير كلمة السر')}</button></form></section>`;
+  res.send(page(req, 'ملفي الشخصي', `<div class="profile-page">${await profileBody(req, u, true)}${photoCard}${form}${passwordCard}</div><script src="/static/photo.js?v=1" defer></script>`));
 });
 
 router.post('/profile', needLogin, needCsrf, async (req, res) => {

@@ -61,14 +61,16 @@ router.get('/password', needLogin, async (req, res) => {
   <p class="mut password-hint">${text(req, 'إنشاء كلمة مرور قوية')}</p><button class="btn auth-submit" type="submit">${text(req, 'حفظ')}</button></form>`));
 });
 router.post('/password', needLogin, needCsrf, async (req, res) => {
+  // the form lives on the profile page too; answer there
+  const back = req.body.from === 'profile' ? (q) => res.redirect(`/profile?pw=${q}#password`) : (q) => res.redirect(`/password?${q === 'ok' ? 'ok=1' : 'e=' + q}`);
   const u = await db.prepare('SELECT * FROM users WHERE id=?').get(req.user.id);
   const nw = String(req.body.new || '');
-  if (!(await bcrypt.compare(String(req.body.old || ''), u.pass_hash))) return res.redirect('/password?e=old');
-  if (nw.length < 8) return res.redirect('/password?e=short');
-  if (nw !== String(req.body.confirm || '')) return res.redirect('/password?e=match');
+  if (!(await bcrypt.compare(String(req.body.old || ''), u.pass_hash))) return back('old');
+  if (nw.length < 8) return back('short');
+  if (nw !== String(req.body.confirm || '')) return back('match');
   await db.prepare('UPDATE users SET pass_hash=? WHERE id=?').run(await bcrypt.hash(nw, 10), u.id);
   await db.prepare('DELETE FROM sessions WHERE user_id=? AND id<>?').run(u.id, cookies(req).sid); // sign out every other device
-  res.redirect('/password?ok=1');
+  back('ok');
 });
 
 module.exports = router;

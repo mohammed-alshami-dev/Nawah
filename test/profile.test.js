@@ -101,10 +101,33 @@ test('profile photo: upload, shown to teammates only, checked by content, remova
   assert.strictEqual((await get(src, outsider.cookie)).status, 404);
   assert.strictEqual((await get(src, '')).headers.get('location'), '/login');
   const menu = await (await get('/', mate.cookie)).text();
-  assert.match(menu, /class="menu-head" href="\/profile">/);
-  assert.match(menu, /href="\/profile#photo"/);
+  assert.match(menu, /class="menu-name" href="\/profile"/);
+  assert.doesNotMatch(menu, /href="\/profile#photo"/, 'the photo is changed from the profile page, not the menu');
   assert.match(menu, /class="menu-out"/);
+  assert.match(team, /data-zoom/, 'photos open large when clicked');
+  assert.match(await (await get('/profile', mate.cookie)).text(), /class="profile-cam" href="#photo"/);
   await send('/profile/photo/delete', { _csrf: mate.csrf }, mate.cookie);
   assert.strictEqual((await get(src, leader.cookie)).status, 404);
   assert.doesNotMatch(await (await get('/team', leader.cookie)).text(), new RegExp(`/users/${mate.id}/photo`));
+});
+
+test('the password is changed from the profile page and comes back there', async () => {
+  const html = await (await get('/profile', mate.cookie)).text();
+  assert.match(html, /id="password"/);
+  assert.match(html, /name="from" value="profile"/);
+  let r = await send('/password', { _csrf: mate.csrf, from: 'profile', old: 'wrong-pass-1', new: 'new-password-9', confirm: 'new-password-9' }, mate.cookie);
+  assert.strictEqual(r.headers.get('location'), '/profile?pw=old#password');
+  r = await send('/password', { _csrf: mate.csrf, from: 'profile', old: 'password-123', new: 'new-password-9', confirm: 'other-pass-9' }, mate.cookie);
+  assert.strictEqual(r.headers.get('location'), '/profile?pw=match#password');
+  r = await send('/password', { _csrf: mate.csrf, from: 'profile', old: 'password-123', new: 'new-password-9', confirm: 'new-password-9' }, mate.cookie);
+  assert.strictEqual(r.headers.get('location'), '/profile?pw=ok#password');
+  assert.match(await (await get('/profile?pw=ok', mate.cookie)).text(), /form-success/);
+});
+
+test('names on a section (owner, comment authors) link to their profiles', async () => {
+  const sid = (await one('SELECT id FROM sections WHERE project_id=$1 LIMIT 1', [projectId])).id;
+  await pool.query('INSERT INTO comments(section_id,user_id,body,created_at) VALUES($1,$2,$3,$4)', [sid, leader.id, 'ملاحظة', new Date().toISOString()]);
+  const html = await (await get(`/sections/${sid}`, mate.cookie)).text();
+  assert.match(html, new RegExp(`class="who-link" href="/users/${leader.id}"`));
+  assert.match(html, new RegExp(`class="who-link" href="/users/${mate.id}"`));
 });

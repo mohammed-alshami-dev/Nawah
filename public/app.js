@@ -396,3 +396,35 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
   if (field) field.focus(); else if (document.querySelector('.search-tool')) location.href = '/search';
 });
+
+// clicking a profile photo (anywhere, even inside a link) opens it large, in a circle; Escape or a click outside closes it
+(() => {
+  let view = null;
+  const ensure = () => {
+    if (view) return view;
+    const en = document.documentElement.lang === 'en';
+    view = document.createElement('dialog');
+    view.className = 'photo-view';
+    view.innerHTML = `<button type="button" class="photo-view-close" aria-label="${en ? 'Close' : 'إغلاق'}">×</button><img alt=""><p class="photo-view-name"></p>`;
+    view.addEventListener('click', (event) => { if (event.target === view || event.target.closest('.photo-view-close')) view.close(); });
+    document.body.append(view);
+    return view;
+  };
+  const open = (img) => {
+    const v = ensure();
+    v.querySelector('img').src = img.currentSrc || img.src;
+    v.querySelector('img').alt = img.dataset.name || '';
+    v.querySelector('.photo-view-name').textContent = img.dataset.name || '';
+    v.showModal();
+  };
+  document.addEventListener('click', (event) => {
+    const img = event.target.closest?.('img[data-zoom]');
+    if (!img) return;
+    event.preventDefault(); event.stopPropagation();
+    open(img);
+  }, true);
+  document.addEventListener('keydown', (event) => {
+    const img = event.target.closest?.('img[data-zoom]');
+    if (img && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); open(img); }
+  });
+})();

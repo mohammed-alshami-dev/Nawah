@@ -6,7 +6,9 @@ const { photoUrl } = require('./photos');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowIso = () => new Date().toISOString();
 const fmt = (iso, lang = 'ar') => iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'ar-u-nu-latn', { timeZone: 'Asia/Jerusalem', dateStyle: 'medium', timeStyle: 'short' }) : '';
-const chip = (u, lang = 'ar') => u ? `<span class="who">${photoUrl(u.id) ? `<img class="who-ph" src="${photoUrl(u.id)}" alt="" width="20" height="20" loading="lazy">` : `<i class="c${u.id % 6}"></i>`}${esc(lang === 'en' ? enText(u.name) : u.name)}</span>` : `<span class="who"><i class="team"></i>${lang === 'en' ? 'Team' : 'الفريق'}</span>`;
+// a person's name with their photo (or coloured dot); link=true makes the name open their profile (not inside another link)
+// a photo opens large in a round viewer (public/app.js)
+const chip = (u, lang = 'ar', link = false) => u ? `<span class="who">${photoUrl(u.id) ? `<img class="who-ph" src="${photoUrl(u.id)}" alt="" width="20" height="20" loading="lazy" data-zoom data-name="${esc(lang === 'en' ? enText(u.name) : u.name)}">` : `<i class="c${u.id % 6}"></i>`}${link ? `<a class="who-link" href="/users/${u.id}">${esc(lang === 'en' ? enText(u.name) : u.name)}</a>` : esc(lang === 'en' ? enText(u.name) : u.name)}</span>` : `<span class="who"><i class="team"></i>${lang === 'en' ? 'Team' : 'الفريق'}</span>`;
 function dependencyPresentation(req, section, dependencies = []) {
   if (section.status === 'done') return null;
   const pendingRequired = dependencies.filter((dep) => dep.dependency_type === 'mandatory' && dep.status !== 'done');
@@ -52,15 +54,13 @@ function page(req, title, body) {
   const icon = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const roleLabel = isAdmin(req.user) ? text(req, 'مدير الموقع') : '';
   const userMenu = req.user ? `<details class="usermenu"><summary aria-label="${ar ? 'قائمة الحساب' : 'Account menu'}">${chip(req.user, lang)}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
-      <div class="menu"><a class="menu-head" href="/profile">${avatar(req.user.id, userName(req, req.user))}<span><b>${esc(userName(req, req.user))}</b>${req.user.email ? `<small><bdi dir="ltr">${esc(req.user.email)}</bdi></small>` : ''}${roleLabel ? `<small class="menu-role">${roleLabel}</small>` : ''}</span></a>
+      <div class="menu"><div class="menu-head">${avatar(req.user.id, userName(req, req.user))}<span><a class="menu-name" href="/profile">${esc(userName(req, req.user))}</a>${req.user.email ? `<small><bdi dir="ltr">${esc(req.user.email)}</bdi></small>` : ''}${roleLabel ? `<small class="menu-role">${roleLabel}</small>` : ''}</span></div>
       <a href="/profile"${path === '/profile' ? ' aria-current="page"' : ''}>${icon('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0')}${text(req, 'ملفي الشخصي')}</a>
-      <a href="/profile#photo">${icon('M4 8h3l2-3h6l2 3h3v11H4ZM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z')}${text(req, 'تغيير الصورة')}</a>
-      <a href="/password"${path === '/password' ? ' aria-current="page"' : ''}>${icon('M6 11h12v10H6ZM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11')}${text(req, 'كلمة السر')}</a>
       ${isAdmin(req.user) ? `<a href="/admin">${icon('M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7Z')}${text(req, 'لوحة الإدارة')}</a>` : ''}
       <hr><form method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(req.csrf)}"><button type="submit" class="menu-out">${icon('M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10')}${text(req, 'خروج')}</button></form></div></details>` : '';
   const brandName = ar ? 'نواة' : 'Nawah';
   return `<!doctype html><html lang="${lang}" dir="${ar ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(text(req, title))} — ${brandName}</title><script src="/static/theme-boot.js"></script><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="icon" href="/static/nawah-mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/static/style.css?v=37"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=19" defer></script></head><body>
+<title>${esc(text(req, title))} — ${brandName}</title><script src="/static/theme-boot.js"></script><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="icon" href="/static/nawah-mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/static/style.css?v=38"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=20" defer></script></head><body>
 <header class="topbar"><a class="brand" href="/" aria-label="${brandName}"><img class="brand-logo on-light" src="/static/nawah-mark.png" alt="" width="38" height="36"><img class="brand-logo on-dark" src="/static/nawah-mark-dark.png" alt="" width="38" height="36"><span>${brandName}</span></a>${links}<div class="tools">${searchBtn}${bell}${themeBtn}${langLink}${userMenu}</div></header><div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div><main>${body}</main></body></html>`;
 }
 // a centred card for empty lists, missing pages and errors; icon is one of the names below or "404"
@@ -74,7 +74,7 @@ const emptyState = (icon, title, sub, action = '') => `<section class="card empt
   : `<div class="empty-art${icon === 'warn' ? ' warn' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${EMPTY_ICONS[icon]}</svg></div>`}<h1>${title}</h1><p class="mut">${sub}</p>${action}</section>`;
 // initial in a coloured circle (same colour as the person's chip)
 const avatar = (id, name) => photoUrl(id)
-  ? `<img class="av ph" src="${photoUrl(id)}" alt="" loading="lazy">`
+  ? `<img class="av ph" src="${photoUrl(id)}" alt="${esc(name || '')}" loading="lazy" data-zoom data-name="${esc(name || '')}" tabindex="0" role="button">`
   : `<span class="av ${id ? 'c' + (id % 6) : 'team'}" aria-hidden="true">${esc(String(name || '?').trim().charAt(0) || '?')}</span>`;
 // the due date of a section, coloured by how close it is (nothing for complete sections)
 function dueChip(req, s, today = localDay()) {
