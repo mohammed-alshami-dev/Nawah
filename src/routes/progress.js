@@ -51,7 +51,7 @@ router.get('/progress', needLogin, async (req, res) => {
     return `<li class="pg-member">${who}<div class="pg-member-main">${bar(req, mc.done, list.length, '')}
       <p class="mut pg-member-meta">${Object.keys(STATUS).filter((k) => mc[k]).map((k) => `${statusName(req, k)} ${mc[k]}`).join(' · ') || text(req, 'لا مهام')}${late ? ` · <span class="pg-late">${text(req, 'متأخرة')} ${late}</span>` : ''}</p></div>${activity}</li>`;
   };
-  const rows = people.map((u) => memberRow(`<div class="pg-who">${avatar(u.id, userName(req, u))}<strong>${esc(userName(req, u))}</strong>${u.role === 'leader' ? `<small class="mut">${text(req, 'قائد الفريق')}</small>` : ''}</div>`, all.filter((s) => s.owner_id === u.id), u.last_active, true));
+  const rows = people.map((u) => memberRow(`<div class="pg-who">${avatar(u.id, userName(req, u))}<strong><a class="profile-link" href="/users/${u.id}">${esc(userName(req, u))}</a></strong>${u.role === 'leader' ? `<small class="mut">${text(req, 'قائد الفريق')}</small>` : ''}</div>`, all.filter((s) => s.owner_id === u.id), u.last_active, true));
   const unowned = all.filter((s) => !s.owner_id || !people.some((u) => u.id === s.owner_id));
   if (unowned.length) rows.push(memberRow(`<div class="pg-who">${avatar(0, text(req, 'الفريق'))}<strong>${text(req, 'بدون مسؤول')}</strong></div>`, unowned, null, false));
   const members = `<section class="card"><h2>${text(req, 'حسب العضو')}</h2><p class="mut">${text(req, 'نسبة المهام المكتملة لكل عضو، وآخر مرة عدّل أو علّق أو رفع ملفًا في المشروع.')}</p><ul class="pg-members">${rows.join('')}</ul></section>`;

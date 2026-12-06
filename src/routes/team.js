@@ -41,7 +41,7 @@ router.get('/team', needLogin, async (req, res) => {
   const rows = list.map((u) => {
     const pending = Boolean(u.must_change_password);
     const own = manage && pending && u.invited_team_id === teamId;
-    return `<li class="member">${avatar(u.id, userName(req, u))}<div class="member-main"><strong>${esc(userName(req, u))}</strong>
+    return `<li class="member">${avatar(u.id, userName(req, u))}<div class="member-main"><strong>${pending ? esc(userName(req, u)) : `<a class="profile-link" href="/users/${u.id}">${esc(userName(req, u))}</a>`}</strong>
       <span class="mut">${[u.team_role === 'leader' ? text(req, 'قائد الفريق') : u.team_role === 'supervisor' ? text(req, 'مشرف المشروع') : '', u.team_role !== 'supervisor' && u.specialty ? text(req, A.SPECIALTIES[u.specialty] || '') : '', manage && u.email ? `<bdi dir="ltr">${esc(u.email)}</bdi>` : ''].filter(Boolean).join(' · ')}</span></div>
       <span class="pill ${pending ? 'todo' : 'done'}">${text(req, pending ? 'بانتظار الانضمام' : 'منضم')}</span>
       ${own ? `<div class="member-actions"><form method="post" action="/team/${teamId}/invites/${u.id}/resend">${csrfField(req)}<button class="link" type="submit">${text(req, 'إعادة إرسال الدعوة')}</button></form>

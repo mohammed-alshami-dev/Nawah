@@ -152,6 +152,11 @@ CREATE INDEX IF NOT EXISTS section_versions_section ON section_versions(section_
 ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'plan';
 -- the idea the plan was built from (title, description, technologies), kept for the writing assistant
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS brief TEXT;
+-- profile page: a short bio and one public link; when the account was made (unknown for older accounts)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS link TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TEXT;
+ALTER TABLE users ALTER COLUMN created_at SET DEFAULT to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
 `);
 }
 

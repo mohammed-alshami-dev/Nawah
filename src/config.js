@@ -17,5 +17,7 @@ if (!process.env.DATABASE_URL) {
   if (IS_MAIN) process.exit(1);
 }
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'mohammed';
+// the owner's email(s): any account with this email, once the email is verified, becomes an administrator
+const ADMIN_EMAILS = String(process.env.ADMIN_EMAIL || '').split(',').map((e) => e.trim().toLowerCase()).filter((e) => e.includes('@'));
 
-module.exports = { PORT, SECURE, ADMIN_USERNAME, ROOT, IS_MAIN };
+module.exports = { PORT, SECURE, ADMIN_USERNAME, ADMIN_EMAILS, ROOT, IS_MAIN };

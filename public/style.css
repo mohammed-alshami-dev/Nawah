@@ -539,3 +539,21 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .cm:target{outline:2px solid var(--st-done);outline-offset:4px;border-radius:10px}
 :root:root .cm{scroll-margin-top:120px}
 @media(max-width:560px){:root:root .search-form{flex-direction:column}}
+
+/* profiles */
+:root:root .profile-page{display:grid;gap:16px;max-width:860px;margin:0 auto}
+:root:root .profile-page>.card{margin:0}
+:root:root .profile-head{display:flex;gap:20px;align-items:flex-start}
+:root:root .profile-av{width:76px;height:76px;flex:0 0 76px;font-size:32px}
+:root:root .profile-id h1{margin:0 0 4px}
+:root:root .profile-id>p{margin:4px 0}
+:root:root .profile-bio{white-space:pre-wrap;line-height:1.9}
+:root:root .profile-contact a{color:var(--mint,#178a63)}
+:root:root .profile-since{font-size:12px}
+:root:root .profile-tasks{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+:root:root .profile-tasks a{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit}
+:root:root .profile-tasks a:hover{border-color:var(--st-done)}
+:root:root .profile-form{display:grid;gap:12px;max-width:560px}
+:root:root .profile-link{color:inherit;text-decoration:none;border-bottom:1px dashed currentColor}
+:root:root .profile-link:hover{color:var(--mint,#178a63)}
+@media(max-width:560px){:root:root .profile-head{flex-direction:column;align-items:center;text-align:center}}

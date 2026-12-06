@@ -30,7 +30,7 @@ async function person(name, teamId, role) {
 }
 const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
 // the text of the member row that starts with this name
-const memberRow = (html, name) => (html.split('<li class="pg-member">').find((part) => part.includes(`<strong>${name}</strong>`)) || '').split('</li>')[0];
+const memberRow = (html, name) => (html.split('<li class="pg-member">').find((part) => (part.includes(`<strong>${name}</strong>`) || part.includes(`>${name}</a></strong>`))) || '').split('</li>')[0];
 let teamId, projectId, leader, busy, quiet, sup, outsider;
 
 test('setup: a project with tasks in two phases', async () => {

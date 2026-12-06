@@ -1,0 +1,82 @@
+// Profiles and the owner's admin email: you edit your own profile; teammates can see it; others cannot;
+// the account with ADMIN_EMAIL becomes an administrator once its email is verified.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'), os = require('os'), path = require('path');
+const { start } = require('./pg-server');
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nawah-profile-'));
+Object.assign(process.env, { PASSWORDS_DIR: tmp, PG_POOL_MAX: '1', MAIL_DEV_OUTBOX: path.join(tmp, 'outbox'), APP_URL: 'https://example.test', ADMIN_EMAIL: 'Owner@Example.com' });
+let pgs, app, ready, pool, server, base;
+test.before(async () => {
+  pgs = await start();
+  process.env.DATABASE_URL = pgs.url;
+  ({ app, ready, pool } = require('../server.js'));
+  await ready;
+  server = app.listen(0);
+  base = 'http://127.0.0.1:' + server.address().port;
+});
+test.after(async () => { server.close(); await pool.end(); await pgs.stop(); });
+
+const send = (url, body, cookie) => fetch(base + url, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', cookie }, body: new URLSearchParams(body).toString() });
+const get = (url, cookie) => fetch(base + url, { redirect: 'manual', headers: { cookie } });
+const one = async (sql, p) => (await pool.query(sql, p)).rows[0];
+async function person(username, teamId, role, { email = username + '@example.com', verified = true } = {}) {
+  const bcrypt = require('bcryptjs');
+  const u = await one('INSERT INTO users(username,name,pass_hash,email,specialty,email_verified_at) VALUES($1,$1,$2,$3,$4,$5) RETURNING id', [username, await bcrypt.hash('password-123', 4), email, 'backend', verified ? new Date().toISOString() : null]);
+  if (teamId) await pool.query('INSERT INTO team_members(team_id,user_id,role) VALUES($1,$2,$3)', [teamId, u.id, role]);
+  const r = await send('/login', { identifier: email, password: 'password-123' }, '');
+  const cookie = r.headers.getSetCookie().find((c) => c.startsWith('sid=')).split(';')[0];
+  const csrf = (await (await get('/password', cookie)).text()).match(/name="_csrf" value="([^"]+)"/)?.[1];
+  return { id: u.id, cookie, csrf };
+}
+let leader, mate, outsider, projectId;
+
+test('setup', async () => {
+  const teamId = (await one("INSERT INTO teams(name) VALUES('فريق الملفات') RETURNING id")).id;
+  projectId = (await one("INSERT INTO projects(team_id,name) VALUES($1,'مشروع الملفات') RETURNING id", [teamId])).id;
+  leader = await person('Maha', teamId, 'leader');
+  mate = await person('Tariq', teamId, 'member');
+  outsider = await person('Basel', null);
+  await pool.query("INSERT INTO sections(unit,pos,title,project_id,owner_id,status) VALUES(1,0,'التحليل',$1,$2,'done'),(1,1,'التصميم',$1,$2,'doing')", [projectId, mate.id]);
+});
+
+test('the account menu links to my profile; I can edit name, speciality, bio and link', async () => {
+  assert.match(await (await get('/', mate.cookie)).text(), /href="\/profile"/);
+  let r = await send('/profile', { _csrf: mate.csrf, name: '  طارق   محمود ', specialty: 'database', bio: 'أحب <b>قواعد</b> البيانات', link: 'https://github.com/tariq' }, mate.cookie);
+  assert.strictEqual(r.headers.get('location'), '/profile?m=ok#edit');
+  const u = await one('SELECT name,specialty,bio,link FROM users WHERE id=$1', [mate.id]);
+  assert.deepStrictEqual(u, { name: 'طارق محمود', specialty: 'database', bio: 'أحب <b>قواعد</b> البيانات', link: 'https://github.com/tariq' });
+  const html = await (await get('/profile', mate.cookie)).text();
+  assert.match(html, /أحب &lt;b&gt;قواعد&lt;\/b&gt; البيانات/);
+  assert.match(html, /مكتملة 1 من 2/);
+  r = await send('/profile', { _csrf: mate.csrf, name: 'x', link: '' }, mate.cookie);
+  assert.match(r.headers.get('location'), /m=name/);
+  r = await send('/profile', { _csrf: mate.csrf, name: 'طارق', link: 'javascript:alert(1)' }, mate.cookie);
+  assert.match(r.headers.get('location'), /m=link/);
+  assert.strictEqual((await send('/profile', { name: 'hack' }, mate.cookie)).status, 403, 'needs the form token');
+});
+
+test('teammates see the profile (linked from the team page); outsiders do not', async () => {
+  assert.match(await (await get('/team', leader.cookie)).text(), new RegExp(`href="/users/${mate.id}"`));
+  const html = await (await get(`/users/${mate.id}`, leader.cookie)).text();
+  assert.match(html, /طارق/);
+  assert.match(html, /github\.com\/tariq/);
+  assert.match(html, /عضو في الفريق · فريق الملفات/);
+  assert.match(html, /href="\/sections\/\d+"/);
+  assert.doesNotMatch(html, /profile-form/, 'no edit form on someone else\'s page');
+  assert.strictEqual((await get(`/users/${mate.id}`, outsider.cookie)).status, 404);
+  assert.strictEqual((await get(`/users/${mate.id}`, mate.cookie)).headers.get('location'), '/profile');
+  assert.strictEqual((await get('/users/abc', leader.cookie)).status, 404);
+});
+
+test('ADMIN_EMAIL makes a verified account an administrator, even one made after startup', async () => {
+  const owner = await person('owner', null, null, { email: 'owner@example.com' });
+  assert.match(await (await get('/', owner.cookie)).text(), /href="\/admin"/);
+  assert.strictEqual((await one('SELECT role FROM users WHERE id=$1', [owner.id])).role, 'admin');
+  // an unverified account with that email (for example an invitation not accepted yet) gets nothing
+  await pool.query("UPDATE users SET email='other@example.com' WHERE id=$1", [owner.id]);
+  const fake = await person('fake', null, null, { email: 'OWNER@example.com', verified: false });
+  assert.strictEqual((await one('SELECT role FROM users WHERE id=$1', [fake.id])).role, 'member');
+  assert.strictEqual((await get('/admin', fake.cookie)).status, 403);
+});

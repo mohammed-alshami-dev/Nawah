@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
-const { ADMIN_USERNAME, ROOT, IS_MAIN } = require('./config');
+const { ADMIN_USERNAME, ADMIN_EMAILS, ROOT, IS_MAIN } = require('./config');
 const { db, initSchema } = require('./db');
 
 const SECTION_DEPENDENCIES = [
@@ -111,6 +111,7 @@ async function init() {
   }
   const adminAccount = await db.prepare('SELECT id FROM users WHERE username=?').get(ADMIN_USERNAME);
   if (adminAccount) await db.prepare("UPDATE users SET role='admin',active=1 WHERE id=?").run(adminAccount.id);
+  for (const email of ADMIN_EMAILS) await db.prepare("UPDATE users SET role='admin' WHERE lower(email)=? AND email_verified_at IS NOT NULL").run(email);
 }
 const ready = init();
 ready.catch((error) => { console.error('Database initialisation failed:', error); if (IS_MAIN) process.exit(1); });

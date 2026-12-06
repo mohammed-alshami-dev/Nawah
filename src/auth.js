@@ -1,4 +1,4 @@
-const { SECURE } = require('./config');
+const { SECURE, ADMIN_EMAILS } = require('./config');
 const { db } = require('./db');
 const { text } = require('./i18n');
 const { isAdmin } = require('./permissions');
@@ -19,10 +19,15 @@ const sessionMiddleware = async (req, res, next) => {
   if (sid) {
     // one round trip: session + user + unread count for the bell (the count is skipped on non-page requests)
     const withCount = req.method === 'GET' && !['/theme.css', '/sw.js', '/notifications/count'].includes(req.path);
-    const row = await db.prepare(`SELECT s.csrf, u.id, u.name, u.role, u.must_change_password,
+    const row = await db.prepare(`SELECT s.csrf, u.id, u.name, u.role, u.must_change_password, u.email, u.email_verified_at,
       ${withCount ? '(SELECT COUNT(*) FROM notifications n WHERE n.user_id=u.id AND n.read_at IS NULL)' : '0'} AS unread
       FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.created_at>? AND u.active=1`).get(sid, Date.now() - 14 * 864e5);
     if (row) { req.user = { id: row.id, name: row.name, role: row.role, mustChange: Boolean(row.must_change_password) }; req.csrf = row.csrf; req.unread = Number(row.unread); }
+    // the owner's verified email (ADMIN_EMAIL) always has the admin role, even for an account made after the server started
+    if (row && row.role !== 'admin' && row.email_verified_at && ADMIN_EMAILS.includes(String(row.email || '').toLowerCase())) {
+      await db.prepare("UPDATE users SET role='admin' WHERE id=?").run(row.id);
+      req.user.role = 'admin';
+    }
   }
   // an invited member can do nothing until the temporary password has been replaced
   if (req.user?.mustChange && !['/first-login', '/logout', '/sw.js', '/theme.css'].includes(req.path) && !req.path.startsWith('/language/')) {

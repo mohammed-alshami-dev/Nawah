@@ -2,7 +2,7 @@ const { app } = require('./src/app');
 const { computeFlow } = require('./src/flow');
 const { ready } = require('./src/seed');
 const { pool, db } = require('./src/db');
-const { PORT, IS_MAIN, ADMIN_USERNAME } = require('./src/config');
+const { PORT, IS_MAIN, ADMIN_USERNAME, ADMIN_EMAILS } = require('./src/config');
 const { reportError, setAdminEmail } = require('./src/alerts');
 const { maybeRunReminders } = require('./src/deadlines');
 
@@ -21,7 +21,7 @@ if (IS_MAIN) {
   ready.then(async () => {
     try {
       const admin = (await pool.query('SELECT email FROM users WHERE username=$1', [ADMIN_USERNAME])).rows[0];
-      setAdminEmail(admin?.email);
+      setAdminEmail(ADMIN_EMAILS[0] || admin?.email);
     } catch (e) { console.error('Admin email not loaded:', e.message); }
     const server = app.listen(PORT, () => console.log('TENDRO docs on :' + PORT));
     // sessions last 14 days; remove expired ones hourly so the table stays small
