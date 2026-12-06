@@ -1,6 +1,8 @@
 // Profiles: /profile is your own page (edit your name, speciality, a short bio and one link);
 // /users/:id shows a teammate: who they are, their role in the team, and the tasks they own in the shared project.
 const express = require('express');
+const multer = require('multer');
+const P = require('../photos');
 const { needLogin, needCsrf } = require('../auth');
 const { db } = require('../db');
 const { STATUS, text, statusName, userName } = require('../i18n');
@@ -11,6 +13,7 @@ const D = require('../deadlines');
 const { esc, page, avatar, csrfField, pill, dueChip, fmt, unitLabel } = require('../views');
 
 const router = express.Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: P.MAX_PHOTO_BYTES, files: 1, parts: 4, fields: 2, fieldSize: 256 } });
 const ROLE = { leader: 'قائد الفريق', member: 'عضو في الفريق', supervisor: 'مشرف المشروع' };
 const MAX_BIO = 400;
 const cleanLink = (value) => {
@@ -62,6 +65,14 @@ router.get('/profile', needLogin, async (req, res) => {
   const u = await loadUser(req.user.id);
   const msg = { ok: ['form-success', 'تم حفظ ملفك الشخصي.'], name: ['form-alert', 'اكتب اسمًا من حرفين إلى 60 حرفًا.'], link: ['form-alert', 'الرابط غير صالح. استخدم رابطًا يبدأ بـ https://'] }[req.query.m];
   const isSupervisorSomewhere = Boolean(await db.prepare("SELECT 1 AS ok FROM team_members WHERE user_id=? AND role='supervisor'").get(u.id));
+  const pmsg = { ok: ['form-success', 'تم تحديث صورتك.'], removed: ['form-success', 'تمت إزالة صورتك.'], bad: ['form-alert', 'الصورة غير صالحة. استخدم JPG أو PNG أو WebP بحجم أقل من 1 MB.'] }[req.query.photo];
+  const photoCard = `<section class="card" id="photo"><h2>${text(req, 'الصورة الشخصية')}</h2>${pmsg ? `<p class="${pmsg[0]}" role="status">${text(req, pmsg[1])}</p>` : ''}
+    <div class="photo-row"><div class="photo-preview" id="photo-preview">${avatar(u.id, u.name)}</div>
+    <form method="post" action="/profile/photo" enctype="multipart/form-data" class="photo-form" id="photo-form"><input type="hidden" name="_csrf" value="${esc(req.csrf)}">
+      <label class="btn ghost photo-pick">${text(req, 'اختر صورة')}<input type="file" name="photo" id="photo-input" accept="image/jpeg,image/png,image/webp" required></label>
+      <button class="btn" type="submit" id="photo-save">${text(req, 'حفظ الصورة')}</button>
+      <p class="mut photo-hint">${text(req, 'JPG أو PNG أو WebP. نصغّرها ونقصّها مربّعًا تلقائيًا.')}</p></form>
+    ${P.photoUrl(u.id) ? `<form method="post" action="/profile/photo/delete">${csrfField(req)}<button class="link danger-link" type="submit">${text(req, 'إزالة الصورة')}</button></form>` : ''}</div></section>`;
   const form = `<section class="card" id="edit"><h2>${text(req, 'تعديل ملفي')}</h2>${msg ? `<p class="${msg[0]}" role="status">${text(req, msg[1])}</p>` : ''}
     <form method="post" action="/profile" class="profile-form">${csrfField(req)}
       <label>${text(req, 'الاسم الظاهر')}<input name="name" value="${esc(u.name)}" minlength="2" maxlength="60" required></label>
@@ -70,7 +81,7 @@ router.get('/profile', needLogin, async (req, res) => {
       <label>${text(req, 'رابط (GitHub أو LinkedIn أو معرض أعمالك)')}<input name="link" type="url" value="${esc(u.link || '')}" maxlength="300" placeholder="https://" dir="ltr"></label>
       <p class="mut">${text(req, 'البريد الإلكتروني')}: <bdi dir="ltr">${esc(u.email || '—')}</bdi> · <a href="/password">${text(req, 'تغيير كلمة السر')}</a></p>
       <button class="btn" type="submit">${text(req, 'حفظ')}</button></form></section>`;
-  res.send(page(req, 'ملفي الشخصي', `<div class="profile-page">${await profileBody(req, u, true)}${form}</div>`));
+  res.send(page(req, 'ملفي الشخصي', `<div class="profile-page">${await profileBody(req, u, true)}${photoCard}${form}</div><script src="/static/photo.js?v=1" defer></script>`));
 });
 
 router.post('/profile', needLogin, needCsrf, async (req, res) => {
@@ -85,6 +96,29 @@ router.post('/profile', needLogin, needCsrf, async (req, res) => {
   await db.prepare('UPDATE users SET name=?,specialty=?,bio=?,link=? WHERE id=?').run(name, specialty, bio, link, req.user.id);
   invalidateUsers();
   res.redirect('/profile?m=ok#edit');
+});
+
+// the photo: multipart, so the form token is checked after the body is parsed
+router.post('/profile/photo', needLogin, (req, res, next) => upload.single('photo')(req, res, (err) => {
+  if (err) return res.redirect('/profile?photo=bad#photo');
+  next();
+}), needCsrf, async (req, res) => {
+  const mime = P.photoType(req.file?.buffer);
+  if (!mime) return res.redirect('/profile?photo=bad#photo');
+  await P.savePhoto(req.user.id, mime, req.file.buffer);
+  res.redirect('/profile?photo=ok#photo');
+});
+router.post('/profile/photo/delete', needLogin, needCsrf, async (req, res) => {
+  await P.deletePhoto(req.user.id);
+  res.redirect('/profile?photo=removed#photo');
+});
+router.get('/users/:id/photo', needLogin, async (req, res) => {
+  const id = Number(req.params.id);
+  const allowed = id === req.user.id || isAdmin(req.user) || await db.prepare('SELECT 1 AS ok FROM team_members a JOIN team_members b ON a.team_id=b.team_id WHERE a.user_id=? AND b.user_id=?').get(req.user.id, id);
+  const row = Number.isInteger(id) && allowed ? await db.prepare('SELECT mime,data,updated_at FROM user_photos WHERE user_id=?').get(id) : null;
+  if (!row) return res.status(404).end();
+  res.set({ 'Content-Type': row.mime, 'Cache-Control': 'private, max-age=31536000, immutable', 'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff' });
+  res.send(row.data);
 });
 
 router.get('/users/:id', needLogin, async (req, res) => {

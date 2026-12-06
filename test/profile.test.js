@@ -80,3 +80,31 @@ test('ADMIN_EMAIL makes a verified account an administrator, even one made after
   assert.strictEqual((await one('SELECT role FROM users WHERE id=$1', [fake.id])).role, 'member');
   assert.strictEqual((await get('/admin', fake.cookie)).status, 403);
 });
+
+test('profile photo: upload, shown to teammates only, checked by content, removable; new account menu', async () => {
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 7)]);
+  const up = (who, bytes, name = 'me.jpg', type = 'image/jpeg') => {
+    const form = new FormData();
+    form.append('_csrf', who.csrf);
+    form.append('photo', new Blob([bytes], { type }), name);
+    return fetch(base + '/profile/photo', { method: 'POST', redirect: 'manual', headers: { cookie: who.cookie }, body: form });
+  };
+  assert.strictEqual((await up(mate, Buffer.from('<svg onload=alert(1)>'), 'x.jpg')).headers.get('location'), '/profile?photo=bad#photo', 'not an image by its bytes');
+  assert.strictEqual((await up(mate, jpeg)).headers.get('location'), '/profile?photo=ok#photo');
+  const team = await (await get('/team', leader.cookie)).text();
+  const src = team.match(new RegExp(`src="(/users/${mate.id}/photo\\?v=\\d+)"`))?.[1];
+  assert.ok(src, 'the team page shows the photo');
+  const img = await get(src, leader.cookie);
+  assert.strictEqual(img.status, 200);
+  assert.strictEqual(img.headers.get('content-type'), 'image/jpeg');
+  assert.strictEqual(Buffer.from(await img.arrayBuffer()).length, jpeg.length);
+  assert.strictEqual((await get(src, outsider.cookie)).status, 404);
+  assert.strictEqual((await get(src, '')).headers.get('location'), '/login');
+  const menu = await (await get('/', mate.cookie)).text();
+  assert.match(menu, /class="menu-head" href="\/profile">/);
+  assert.match(menu, /href="\/profile#photo"/);
+  assert.match(menu, /class="menu-out"/);
+  await send('/profile/photo/delete', { _csrf: mate.csrf }, mate.cookie);
+  assert.strictEqual((await get(src, leader.cookie)).status, 404);
+  assert.doesNotMatch(await (await get('/team', leader.cookie)).text(), new RegExp(`/users/${mate.id}/photo`));
+});

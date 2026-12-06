@@ -111,6 +111,7 @@ async function init() {
   }
   const adminAccount = await db.prepare('SELECT id FROM users WHERE username=?').get(ADMIN_USERNAME);
   if (adminAccount) await db.prepare("UPDATE users SET role='admin',active=1 WHERE id=?").run(adminAccount.id);
+  await require('./photos').loadPhotoVersions();
   for (const email of ADMIN_EMAILS) await db.prepare("UPDATE users SET role='admin' WHERE lower(email)=? AND email_verified_at IS NOT NULL").run(email);
 }
 const ready = init();

@@ -557,3 +557,29 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .profile-link{color:inherit;text-decoration:none;border-bottom:1px dashed currentColor}
 :root:root .profile-link:hover{color:var(--mint,#178a63)}
 @media(max-width:560px){:root:root .profile-head{flex-direction:column;align-items:center;text-align:center}}
+
+/* profile photos */
+:root:root img.av.ph{object-fit:cover;padding:0;border:0;display:inline-block}
+:root:root .who-ph{width:20px;height:20px;border-radius:50%;object-fit:cover;flex:0 0 20px}
+:root:root .photo-row{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
+:root:root .photo-preview .av{width:88px;height:88px;font-size:34px}
+:root:root .photo-form{display:flex;flex-wrap:wrap;align-items:center;gap:10px;flex:1}
+:root:root .photo-pick{position:relative;overflow:hidden;cursor:pointer}
+:root:root .photo-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+:root:root .photo-hint{flex-basis:100%;margin:0;font-size:12px}
+:root:root .danger-link{color:#c2413b}
+
+/* account menu */
+:root:root .usermenu .menu{min-width:250px;padding:8px}
+:root:root .usermenu .menu a,:root:root .usermenu .menu button{display:flex;align-items:center;gap:10px}
+:root:root .usermenu .menu svg{flex:0 0 18px;opacity:.75}
+:root:root .usermenu .menu .menu-head{gap:12px;padding:10px 10px 12px;margin-bottom:4px;border-bottom:1px solid var(--line);border-radius:10px 10px 0 0}
+:root:root .usermenu .menu .menu-head .av{width:42px;height:42px;flex:0 0 42px;font-size:18px}
+:root:root .usermenu .menu .menu-head span{display:grid;gap:2px;min-width:0}
+:root:root .usermenu .menu .menu-head b{font-size:15px}
+:root:root .usermenu .menu .menu-head small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root .usermenu .menu .menu-role{color:var(--st-done)!important;font-weight:700}
+:root:root .usermenu .menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+:root:root .usermenu .menu .menu-out{color:#c2413b}
+:root:root .usermenu .menu .menu-out:hover{background:#fdecea}
+:root[data-theme="dark"]:root .usermenu .menu .menu-out:hover{background:rgba(194,65,59,.18)}
