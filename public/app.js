@@ -373,3 +373,16 @@
   document.addEventListener('click', (event) => { if (menu.open && !menu.contains(event.target)) menu.open = false; });
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
 })();
+
+// a small link inside a clickable row (the version-history chip on the sections list): open it, not the row
+(() => {
+  const go = (event) => {
+    const chip = event.target.closest?.('[data-href]');
+    if (!chip) return;
+    if (event.type === 'keydown' && event.key !== 'Enter') return;
+    event.preventDefault(); event.stopPropagation();
+    window.location.href = chip.dataset.href;
+  };
+  document.addEventListener('click', go, true);
+  document.addEventListener('keydown', go, true);
+})();

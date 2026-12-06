@@ -68,7 +68,9 @@ test('a merge only happens within a few minutes', async () => {
 
 test('the history page lists versions and shows what changed; the section page links to it', async () => {
   const sec = await (await get(`/sections/${sectionId}`, mate.cookie)).text();
-  assert.match(sec, new RegExp(`href="/sections/${sectionId}/history">سجل النسخ \\(4\\)`));
+  assert.match(sec, new RegExp(`class="btn ghost vh-btn" href="/sections/${sectionId}/history">.*سجل النسخ <b>4</b>`));
+  const list = await (await get('/', mate.cookie)).text();
+  assert.match(list, new RegExp(`data-href="/sections/${sectionId}/history"[^>]*>🕘 4 نسخ</span>`));
   const v = await versions(sectionId);
   const html = await (await get(`/sections/${sectionId}/history?v=${v[3].id}`, sup.cookie)).text();
   assert.match(html, /النسخة<\/b>|النسخة 4/);

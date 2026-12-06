@@ -489,3 +489,9 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root[data-theme="dark"]:root .vh-l.vh-d{background:rgba(194,65,59,.18)}
 :root[data-theme="dark"]:root .vh-tabs a.on{background:rgba(255,255,255,.12)}
 @media(max-width:860px){:root:root .vh-layout{grid-template-columns:1fr}:root:root .vh-side{order:-1}:root:root .vh-list{max-height:260px}}
+:root:root .vh-entry{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-6px 0 16px}
+:root:root .vh-btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:7px 16px;font-size:13px}
+:root:root .vh-btn b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--st-done-bg);color:var(--st-done);font-size:12px}
+:root:root .vh-entry .mut{font-size:12px}
+:root:root .row .vc{cursor:pointer;padding:3px 9px;border-radius:999px;background:var(--st-todo-bg);text-decoration:none}
+:root:root .row .vc:hover,:root:root .row .vc:focus-visible{background:var(--st-done-bg);color:var(--st-done);outline:none}

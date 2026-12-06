@@ -18,7 +18,7 @@ router.get('/', needLogin, async (req, res) => {
   const toReview = supervisor && req.query.review === '1';
   const memberId = /^\d+$/.test(String(req.query.member || '')) ? Number(req.query.member) : null;
   const memberView = !toReview && memberId && memberId !== req.user.id ? memberId : null;
-  const all = await db.prepare('SELECT s.*, (SELECT COUNT(*) FROM comments c WHERE c.section_id=s.id) cc FROM sections s WHERE s.archived=0 AND s.project_id=? ORDER BY unit,pos').all(project.id);
+  const all = await db.prepare('SELECT s.*, (SELECT COUNT(*) FROM comments c WHERE c.section_id=s.id) cc, (SELECT COUNT(*) FROM section_versions v WHERE v.section_id=s.id) vc FROM sections s WHERE s.archived=0 AND s.project_id=? ORDER BY unit,pos').all(project.id);
   const U = Object.fromEntries((await users()).map((u) => [u.id, u]));
   const dependenciesBySection = await dependencyRowsFor(all.map((section) => section.id));
   const members = await db.prepare(`SELECT u.id,u.name,COUNT(s.id) AS section_count
@@ -52,7 +52,7 @@ router.get('/', needLogin, async (req, res) => {
       const presentation = dependencyPresentation(req, s, dependenciesBySection.get(s.id) || []);
       const editLabel = s.edit_mode === 'team' ? text(req, 'مفتوح التعديل للجميع') : s.edit_mode === 'person' && s.editor_id ? `${text(req, 'مفتوح التعديل لـ')} ${userName(req, U[s.editor_id])}` : '';
       return `<a class="row" id="section-${s.id}" href="/sections/${s.id}">
-      <div class="t"><span class="section-title">${esc(text(req, s.title))}</span>${dependencyNoteMarkup(req, presentation)}</div><span class="meta">${chip(U[s.owner_id], req.lang)}${editLabel ? `<span class="open">${esc(editLabel)}</span>` : ''}${!s.owner_id && s.planned_name ? `<span class="open planned">${text(req, 'مخصصة لـ')} ${esc(s.planned_name)}</span>` : ''}${s.cc ? `<span class="cc">💬 ${s.cc}</span>` : ''}${dueChip(req, s)}${reviewBadge(req, s)}${pill(s.status, req)}</span></a>`;
+      <div class="t"><span class="section-title">${esc(text(req, s.title))}</span>${dependencyNoteMarkup(req, presentation)}</div><span class="meta">${chip(U[s.owner_id], req.lang)}${editLabel ? `<span class="open">${esc(editLabel)}</span>` : ''}${!s.owner_id && s.planned_name ? `<span class="open planned">${text(req, 'مخصصة لـ')} ${esc(s.planned_name)}</span>` : ''}${s.cc ? `<span class="cc">💬 ${s.cc}</span>` : ''}${Number(s.vc) ? `<span class="cc vc" role="link" tabindex="0" data-href="/sections/${s.id}/history" title="${text(req, 'سجل النسخ')}">🕘 ${Number(s.vc)} ${req.lang === 'en' ? (Number(s.vc) === 1 ? 'version' : 'versions') : Number(s.vc) === 2 ? 'نسختان' : Number(s.vc) >= 3 && Number(s.vc) <= 10 ? 'نسخ' : 'نسخة'}</span>` : ''}${dueChip(req, s)}${reviewBadge(req, s)}${pill(s.status, req)}</span></a>`;
     }).join('') + '</div>';
   }
   res.send(page(req, 'الأقسام', html));

@@ -109,7 +109,7 @@ Object.assign(EN, {
   'طباعة / حفظ PDF':'Print / save as PDF','رجوع':'Back','في نافذة الطباعة اختر «حفظ بتنسيق PDF» كوجهة.':'In the print window choose Save as PDF as the destination.',
 });Object.assign(EN, {
   'سجل النسخ':'Version history','← رجوع للقسم':'← Back to the section','لا توجد نسخ محفوظة بعد. كل حفظ لنص هذا القسم يضيف نسخة هنا.':'No saved versions yet. Every save of this section’s text adds a version here.',
-  'عضو سابق':'Former member','استرجاع النسخة':'Restored version','النسخة':'Version','الأحدث':'Latest','حرف':'characters',
+  'عضو سابق':'Former member','استرجاع النسخة':'Restored version','النسخة':'Version','الأحدث':'Latest','كل تعديل على النص محفوظ هنا، وتقدر تقارن أو ترجع لأي نسخة.':'Every change to the text is kept here: compare versions or go back to any of them.','حرف':'characters',
   'النص فارغ في هذه النسخة.':'The text is empty in this version.','مقارنة بالنسخة السابقة:':'Compared with the previous version:','سطر':'lines',
   'لا يوجد فرق عن النسخة السابقة.':'No difference from the previous version.','استرجاع هذه النسخة':'Restore this version','النص الحالي يبقى محفوظًا في السجل.':'The current text stays saved in the history.',
   'التغييرات':'Changes','النص كاملًا':'Full text','كل النسخ':'All versions','تم استرجاع النسخة. النص السابق محفوظ في سجل النسخ.':'Version restored. The previous text is kept in the version history.',
