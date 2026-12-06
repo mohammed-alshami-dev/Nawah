@@ -94,6 +94,12 @@ Object.assign(EN, {
   'تحديد المواعيد لقائد الفريق فقط.':'Only the team leader can set due dates.','موعد التسليم':'Due date','متأخر':'Late','اليوم':'Today',
   'تعديل موعد التسليم':'Change the due date','تحديد موعد التسليم':'Set a due date',
 });
+Object.assign(EN, {
+  'التقدّم':'Progress','تقدّم المشروع':'Project progress','نسبة الإنجاز':'Completion','كل المهام':'All tasks','اعتمدها المشرف':'Approved by supervisor',
+  'حسب العضو':'By member','حسب المرحلة':'By phase','أقرب المواعيد':'Next due dates','كل المواعيد':'All deadlines','لا مهام':'No tasks',
+  'نسبة المهام المكتملة لكل عضو، وآخر مرة عدّل أو علّق أو رفع ملفًا في المشروع.':'Share of each member\'s tasks that are complete, and the last time they edited, commented or uploaded in this project.',
+  'لا نشاط بعد':'No activity yet','آخر نشاط قبل':'Last active','يومًا':'days ago','يوم':'day ago','أيام':'days ago','نشط اليوم':'Active today',
+});
 const unitName = (req, n) => req.lang === 'en' ? enText(UNITS[n]) : UNITS[n];
 const statusName = (req, status) => req.lang === 'en' ? enText(STATUS[status] || status) : STATUS[status] || status;
 const userName = (req, user) => user && req.lang === 'en' ? enText(user.name) : user?.name;

@@ -11,6 +11,6 @@ router.get('/project/:id', needLogin, async (req, res) => {
     res.setHeader('Set-Cookie', `project=${id}; SameSite=Lax; Path=/; Max-Age=31536000${SECURE ? '; Secure' : ''}`);
   }
   const back = String(req.query.to || '');
-  res.redirect(back === 'flow' ? '/flow' : back === 'deadlines' ? '/deadlines' : '/');
+  res.redirect(back === 'flow' ? '/flow' : back === 'deadlines' ? '/deadlines' : back === 'progress' ? '/progress' : '/');
 });
 module.exports = router;
