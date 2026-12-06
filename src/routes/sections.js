@@ -10,6 +10,7 @@ const { canPlan } = require('../planning');
 const { SPECIALTIES } = require('../accounts');
 const { notifyProject, notifyUser, notifySome } = require('../notifications');
 const A = require('../attachments');
+const { recordVersion, diffLines } = require('../versions');
 const { esc, unitLabel, nowIso, fmt, chip, pill, page, csrfField, dependencyPresentation, dependencyNoteMarkup, reviewBadge, dueChip } = require('../views');
 
 const router = express.Router();
@@ -40,6 +41,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   const U = Object.fromEntries((await users()).map((u) => [u.id, u]));
   // long threads: show the latest COMMENTS_PAGE comments; ?comments=all shows everything
   const COMMENTS_PAGE = 30;
+  const versionCount = Number((await db.prepare('SELECT COUNT(*) n FROM section_versions WHERE section_id=?').get(s.id)).n);
   const totalComments = (await db.prepare('SELECT COUNT(*) n FROM comments WHERE section_id=?').get(s.id)).n;
   const showAllComments = req.query.comments === 'all' || totalComments <= COMMENTS_PAGE;
   const com = showAllComments
@@ -56,7 +58,7 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   let h = `<p class="crumb"><a href="/">${text(req, '← كل الأقسام')}</a> · ${text(req, 'الوحدة')} ${s.unit}: ${unitLabel(req, s.unit, unitNames)}</p>${dependencyNoteMarkup(req, dependencyPresentationForSection, true)}
   <div class="sec-layout"><div class="sec-main"><form id="section-form" class="section-form" method="post" action="/sections/${s.id}/save-all" data-baseline="${esc(JSON.stringify({ content: s.content, status: s.status, mode: s.edit_mode, editor: s.editor_id == null ? '' : String(s.editor_id) }))}">${csrfField(req)}
   <section class="card"><div class="top"><h1>${esc(text(req, s.title))}</h1><span class="top-tags">${dueChip(req, s)}${pill(s.status, req)}</span></div>
-  <p class="meta2">${text(req, 'المسؤول:')} ${chip(owner, req.lang)}${s.edit_mode === 'team' && owner ? ` · ${text(req, 'التعديل مفتوح للفريق')}` : ''}${s.edit_mode === 'person' ? ` · ${text(req, 'يشاركه التعديل:')} ${chip(U[s.editor_id], req.lang)}` : ''}${s.updated_at ? ` · ${text(req, 'آخر تعديل')} ${esc(fmt(s.updated_at, req.lang))} ${text(req, 'بواسطة')} ${esc(userName(req, U[s.updated_by]) || '')}` : ''}</p>${reviewBadge(req, s, U[s.reviewed_by], true)}
+  <p class="meta2">${text(req, 'المسؤول:')} ${chip(owner, req.lang)}${s.edit_mode === 'team' && owner ? ` · ${text(req, 'التعديل مفتوح للفريق')}` : ''}${s.edit_mode === 'person' ? ` · ${text(req, 'يشاركه التعديل:')} ${chip(U[s.editor_id], req.lang)}` : ''}${s.updated_at ? ` · ${text(req, 'آخر تعديل')} ${esc(fmt(s.updated_at, req.lang))} ${text(req, 'بواسطة')} ${esc(userName(req, U[s.updated_by]) || '')}` : ''}${versionCount ? ` · <a href="/sections/${s.id}/history">${text(req, 'سجل النسخ')} (${versionCount})</a>` : ''}</p>${req.query.restored ? `<p class="form-success" role="status">${text(req, 'تم استرجاع النسخة. النص السابق محفوظ في سجل النسخ.')}</p>` : ''}${reviewBadge(req, s, U[s.reviewed_by], true)}
   ${s.hint ? `<p class="hint">💡 ${esc(text(req, s.hint))}</p>` : ''}`;
   const displayedContent = sectionText(s, req.lang);
   if (edit) {
@@ -170,6 +172,7 @@ router.post('/sections/:id/save', needLogin, needCsrf, async (req, res) => {
   const newStatus = Object.prototype.hasOwnProperty.call(req.body, 'status') && STATUS[req.body.status] ? req.body.status : s.status;
   await db.tx(async (tx) => {
     await tx.prepare(`UPDATE sections SET ${sets.join(',')} WHERE id=?`).run(...values);
+    if (Object.prototype.hasOwnProperty.call(req.body, 'content') && String(req.body.content).slice(0, 50000) !== (s.content || '')) await recordVersion(tx, s, String(req.body.content).slice(0, 50000), req.user.id);
     if (newStatus !== s.status) await notifyProject(tx, { projectId: s.project_id, actorId: req.user.id, type: 'status', sectionId: s.id, data: { from: s.status, to: newStatus } });
     if (newStatus === 'review' && s.status !== 'review') await tx.prepare('UPDATE sections SET review_state=NULL WHERE id=?').run(s.id);
   });
@@ -194,6 +197,7 @@ router.post('/sections/:id/save-all', needLogin, needCsrf, async (req, res) => {
     const st = STATUS[req.body.status] ? req.body.status : s.status;
     await tx.prepare('UPDATE sections SET content=?, content_ar=?, content_en=?, content_source_lang=?, status=?, updated_at=?, updated_by=? WHERE id=?')
       .run(String(req.body.content || '').slice(0, 50000), contentPair.ar, contentPair.en, contentPair.sourceLang, st, nowIso(), req.user.id, s.id);
+    await recordVersion(tx, s, String(req.body.content || '').slice(0, 50000), req.user.id);
     newStatus = st;
   } else if (Object.prototype.hasOwnProperty.call(req.body, 'content') && canEdit(req.user, s)) {
     const st = STATUS[req.body.status] ? req.body.status : s.status;
@@ -262,6 +266,60 @@ router.post('/comments/:id/delete', needLogin, needCsrf, async (req, res) => {
   });
   if (req.get('X-Requested-With') === 'fetch') return res.json({ ok: true, id: c.id, sectionId: c.section_id });
   res.redirect(c ? `/sections/${c.section_id}` : '/');
+});
+
+// ---------- version history ----------
+router.get('/sections/:id/history', needLogin, async (req, res) => {
+  const s = await loadSection(req, res); if (!s) return;
+  const versions = await db.prepare('SELECT id,user_id,created_at,kind,restored_from,LENGTH(content) AS size FROM section_versions WHERE section_id=? ORDER BY id DESC').all(s.id);
+  const U = Object.fromEntries((await users()).map((u) => [u.id, u]));
+  const number = new Map(versions.map((v, i) => [v.id, versions.length - i]));
+  const crumb = `<p class="crumb"><a href="/sections/${s.id}">${text(req, '← رجوع للقسم')}</a></p>`;
+  if (!versions.length) {
+    return res.send(page(req, 'سجل النسخ', `${crumb}<section class="card narrow"><h1>${text(req, 'سجل النسخ')}: ${esc(text(req, s.title))}</h1><p class="mut">${text(req, 'لا توجد نسخ محفوظة بعد. كل حفظ لنص هذا القسم يضيف نسخة هنا.')}</p></section>`));
+  }
+  const wanted = Number(req.query.v) || versions[0].id;
+  const current = versions.find((v) => v.id === wanted) || versions[0];
+  const idx = versions.indexOf(current);
+  const v = await db.prepare('SELECT content FROM section_versions WHERE id=?').get(current.id);
+  const prev = versions[idx + 1] ? await db.prepare('SELECT content FROM section_versions WHERE id=?').get(versions[idx + 1].id) : { content: '' };
+  const showText = req.query.view === 'text';
+  const isLatest = (v.content || '') === (s.content || '');
+  const who = (u) => esc(userName(req, u) || text(req, 'عضو سابق'));
+  const label = (x) => x.kind === 'restore' ? `${text(req, 'استرجاع النسخة')} ${number.get(x.restored_from) || ''}`.trim() : text(req, 'تعديل');
+  const list = versions.map((x) => `<li${x.id === current.id ? ' class="on"' : ''}><a href="/sections/${s.id}/history?v=${x.id}${showText ? '&view=text' : ''}">
+    <span><b>${text(req, 'النسخة')} ${number.get(x.id)}</b>${x === versions[0] ? ` <span class="vh-now">${text(req, 'الأحدث')}</span>` : ''}</span>
+    <span class="mut">${who(U[x.user_id])} · ${esc(fmt(x.created_at, req.lang))}</span><span class="mut">${label(x)} · ${x.size} ${text(req, 'حرف')}</span></a></li>`).join('');
+  const diff = diffLines(prev.content, v.content);
+  const added = diff.filter((d) => d.op === '+').length, removed = diff.filter((d) => d.op === '-').length;
+  const body = showText
+    ? (v.content ? `<div class="content">${esc(v.content)}</div>` : `<p class="mut">${text(req, 'النص فارغ في هذه النسخة.')}</p>`)
+    : (added || removed
+      ? `<p class="mut vh-sum">${text(req, 'مقارنة بالنسخة السابقة:')} <span class="vh-add">+${added}</span> <span class="vh-del">−${removed}</span> ${text(req, 'سطر')}</p><div class="vh-diff">${diff.map((d) => `<div class="vh-l vh-${d.op === '+' ? 'a' : d.op === '-' ? 'd' : 'e'}"><span class="vh-op">${d.op === '=' ? '' : d.op === '+' ? '+' : '−'}</span><span>${esc(d.line) || '&nbsp;'}</span></div>`).join('')}</div>`
+      : `<p class="mut">${text(req, 'لا يوجد فرق عن النسخة السابقة.')}</p>`);
+  const restore = !isLatest && canEdit(req.user, s)
+    ? `<form method="post" action="/sections/${s.id}/restore" class="vh-restore">${csrfField(req)}<input type="hidden" name="version" value="${current.id}"><button class="btn" type="submit">${text(req, 'استرجاع هذه النسخة')}</button><span class="mut">${text(req, 'النص الحالي يبقى محفوظًا في السجل.')}</span></form>` : '';
+  res.send(page(req, 'سجل النسخ', `${crumb}<div class="vh-layout"><section class="card vh-main"><h1>${text(req, 'سجل النسخ')}: ${esc(text(req, s.title))}</h1>
+    <div class="top vh-head"><div><b>${text(req, 'النسخة')} ${number.get(current.id)}</b> <span class="mut">${who(U[current.user_id])} · ${esc(fmt(current.created_at, req.lang))}</span></div>
+    <div class="vh-tabs"><a href="/sections/${s.id}/history?v=${current.id}"${showText ? '' : ' class="on"'}>${text(req, 'التغييرات')}</a><a href="/sections/${s.id}/history?v=${current.id}&view=text"${showText ? ' class="on"' : ''}>${text(req, 'النص كاملًا')}</a></div></div>
+    ${body}${restore}</section>
+    <aside class="card vh-side"><h2>${text(req, 'كل النسخ')} (${versions.length})</h2><ol class="vh-list">${list}</ol></aside></div>`));
+});
+router.post('/sections/:id/restore', needLogin, needCsrf, async (req, res) => {
+  const s = await loadSection(req, res); if (!s) return;
+  if (!canEdit(req.user, s)) return res.status(403).send(page(req, 'غير مسموح', `<p class="card">${text(req, 'ليست لديك صلاحية تعديل هذا القسم.')}</p>`));
+  const v = await db.prepare('SELECT id,content FROM section_versions WHERE id=? AND section_id=?').get(Number(req.body.version), s.id);
+  if (!v) return res.redirect(`/sections/${s.id}/history`);
+  if (v.content !== (s.content || '')) {
+    const pair = await bilingualText(v.content);
+    await db.tx(async (tx) => {
+      await tx.prepare('UPDATE sections SET content=?, content_ar=?, content_en=?, content_source_lang=?, updated_at=?, updated_by=? WHERE id=?')
+        .run(v.content, pair.ar, pair.en, pair.sourceLang, nowIso(), req.user.id, s.id);
+      await recordVersion(tx, s, v.content, req.user.id, { kind: 'restore', restoredFrom: v.id });
+      if (s.owner_id && s.owner_id !== req.user.id) await notifyUser(tx, { userId: s.owner_id, actorId: req.user.id, type: 'restored', sectionId: s.id });
+    });
+  }
+  res.redirect(`/sections/${s.id}?restored=1`);
 });
 
 // ---------- legacy URLs (old bookmarks, old cached pages, queued offline drafts) ----------

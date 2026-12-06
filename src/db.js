@@ -142,6 +142,12 @@ CREATE TABLE IF NOT EXISTS reminder_log(
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   kind TEXT NOT NULL, due_date TEXT NOT NULL, sent_at BIGINT NOT NULL,
   PRIMARY KEY(section_id, user_id, kind, due_date));
+-- version history: the text of a section after each saved change (kind 'edit' or 'restore')
+CREATE TABLE IF NOT EXISTS section_versions(id SERIAL PRIMARY KEY,
+  section_id INTEGER NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  content TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'edit', restored_from INTEGER);
+CREATE INDEX IF NOT EXISTS section_versions_section ON section_versions(section_id, id DESC);
 `);
 }
 

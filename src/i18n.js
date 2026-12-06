@@ -107,7 +107,14 @@ Object.assign(EN, {
   'نسخة PDF تفتح في صفحة جديدة: اضغط «طباعة» واختر «حفظ بتنسيق PDF». الفهرس في ملف Word يكتمل تلقائيًا عند فتحه (إذا سألك Word عن تحديث الحقول فاختر «نعم»).':'The PDF version opens in a new page: press Print and choose Save as PDF. The Word table of contents fills in when the file opens (if Word asks to update fields, choose Yes).',
   'إعداد':'Prepared by','إشراف':'Supervised by','المحتويات':'Contents','كتبه':'Written by','(لم يُكتب بعد)':'(not written yet)','لا يوجد محتوى مكتوب بعد.':'Nothing has been written yet.',
   'طباعة / حفظ PDF':'Print / save as PDF','رجوع':'Back','في نافذة الطباعة اختر «حفظ بتنسيق PDF» كوجهة.':'In the print window choose Save as PDF as the destination.',
+});Object.assign(EN, {
+  'سجل النسخ':'Version history','← رجوع للقسم':'← Back to the section','لا توجد نسخ محفوظة بعد. كل حفظ لنص هذا القسم يضيف نسخة هنا.':'No saved versions yet. Every save of this section’s text adds a version here.',
+  'عضو سابق':'Former member','استرجاع النسخة':'Restored version','النسخة':'Version','الأحدث':'Latest','حرف':'characters',
+  'النص فارغ في هذه النسخة.':'The text is empty in this version.','مقارنة بالنسخة السابقة:':'Compared with the previous version:','سطر':'lines',
+  'لا يوجد فرق عن النسخة السابقة.':'No difference from the previous version.','استرجاع هذه النسخة':'Restore this version','النص الحالي يبقى محفوظًا في السجل.':'The current text stays saved in the history.',
+  'التغييرات':'Changes','النص كاملًا':'Full text','كل النسخ':'All versions','تم استرجاع النسخة. النص السابق محفوظ في سجل النسخ.':'Version restored. The previous text is kept in the version history.',
 });
+
 const unitName = (req, n) => req.lang === 'en' ? enText(UNITS[n]) : UNITS[n];
 const statusName = (req, status) => req.lang === 'en' ? enText(STATUS[status] || status) : STATUS[status] || status;
 const userName = (req, user) => user && req.lang === 'en' ? enText(user.name) : user?.name;
