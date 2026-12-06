@@ -35,7 +35,7 @@ router.get('/', needLogin, async (req, res) => {
   let html = `${dashboardToast}${req.query.welcome ? `<p class="form-success" role="status">${text(req, 'تم تسجيل الدخول بنجاح')}</p>` : ''}<section class="hero card"><div><h1>${text(req, 'أهلًا')} ${esc(userName(req, req.user))}</h1><p class="mut">${text(req, supervisor ? 'أنت مشرف هذا المشروع: تطّلع على كل الأقسام، وتعلّق عليها، وتعتمد الأقسام الجاهزة أو تطلب تعديلات.' : 'يمكن للجميع الاطلاع على كل الأقسام، ويقتصر تعديلك على الأقسام الخاصة بك، ويمكنك التعليق على أي قسم.')}</p></div>
   <div class="prog"><progress max="100" value="${pct}"></progress><b>${pct}%</b></div>
   <div class="counts">${Object.keys(STATUS).map((k) => `<span class="pill ${k}">${statusName(req, k)} · ${cnt[k]}</span>`).join('')}</div></section>
-  ${projectTabs(req, project)}<p class="mut project-name">${esc(project.team_name)} · ${esc(project.name)}</p>
+  ${projectTabs(req, project)}<p class="mut project-name">${esc(project.team_name)} · ${esc(project.name)}${all.length ? ` · <a class="link" href="/export">${text(req, 'تصدير المشروع')}</a>` : ''}</p>
   <div class="tabs"><a class="${!mine && !memberView && !toReview ? 'on' : ''}" href="/">${text(req, 'كل الأقسام')}</a>${supervisor ? `<a class="${toReview ? 'on' : ''}" href="/?review=1">${text(req, 'بانتظار مراجعتك')} <small>(${cnt.review})</small></a>` : `<a class="${mine ? 'on' : ''}" href="/?mine=1">${text(req, 'أقسامي')}</a>`}${members.map((u) => `<a class="${memberView === u.id ? 'on' : ''}" href="/?member=${u.id}">${esc(userName(req, u))} <small>(${u.section_count})</small></a>`).join('')}</div>`;
   if (!all.length) {
     const leader = (await isEmptyProject(project.id)) && (await canPlan(req.user, project.team_id));

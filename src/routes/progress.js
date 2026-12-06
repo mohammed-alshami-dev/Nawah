@@ -36,7 +36,7 @@ router.get('/progress', needLogin, async (req, res) => {
   const approved = all.filter((s) => s.review_state === 'approved').length;
   const tile = (value, label, cls = '') => `<div class="pg-tile ${cls}"><b>${value}</b><span>${text(req, label)}</span></div>`;
   const summary = `<section class="card pg-summary"><div class="pg-head"><div><h1>${text(req, 'تقدّم المشروع')}</h1><p class="mut">${esc(project.team_name)} · ${esc(project.name)}</p></div>
-    <div class="pg-total"><b>${pct(c.done, all.length)}%</b><span class="mut">${text(req, 'مكتمل')}</span></div></div>
+    <a class="btn ghost pg-export" href="/export">${text(req, 'تصدير المشروع')}</a><div class="pg-total"><b>${pct(c.done, all.length)}%</b><span class="mut">${text(req, 'مكتمل')}</span></div></div>
     <progress class="pg-main" max="100" value="${pct(c.done, all.length)}" aria-label="${text(req, 'نسبة الإنجاز')}"></progress>
     <div class="pg-tiles">${tile(all.length, 'كل المهام')}${tile(c.done, 'مكتملة', 'done')}${tile(c.doing, 'قيد العمل', 'doing')}${tile(c.review, 'جاهز للمراجعة', 'review')}${tile(c.todo, 'لم يبدأ', 'todo')}${tile(overdue.length, 'متأخرة', overdue.length ? 'late' : '')}${tile(approved, 'اعتمدها المشرف', 'ok')}</div></section>`;
 

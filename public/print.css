@@ -1,0 +1,34 @@
+/* The print / PDF version of the project document. A4, cover and contents each on their own page. */
+@page { size: A4; margin: 22mm 20mm; }
+* { box-sizing: border-box; }
+html { background: #eef1f6; }
+body { margin: 0 auto; max-width: 210mm; background: #fff; color: #1a2238; font: 12pt/1.9 "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif; padding: 18mm 20mm; }
+h1, h2 { color: #1f2a44; line-height: 1.4; }
+.toolbar { position: sticky; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: -18mm -20mm 14mm; padding: 12px 20px; background: #1f2a44; color: #fff; font-size: 13px; }
+.toolbar button { padding: 9px 20px; border: 0; border-radius: 999px; background: #3cc79a; color: #0b1222; font: inherit; font-weight: 700; cursor: pointer; }
+.toolbar a { color: #fff; }
+.toolbar span { opacity: .8; }
+.cover { min-height: 230mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.cover h1 { font-size: 30pt; margin: 0 0 10mm; }
+.cover .team { font-size: 15pt; margin: 0 0 14mm; }
+.cover .label { font-weight: 700; margin: 6mm 0 2mm; }
+.cover ul { list-style: none; margin: 0; padding: 0; font-size: 13pt; }
+.cover .date { margin-top: 16mm; color: #6b7790; }
+.toc h1 { font-size: 18pt; }
+.toc ol { padding-inline-start: 1.4em; }
+.toc ol ol { list-style: none; padding-inline-start: 1.2em; font-size: 11pt; }
+.toc a { color: inherit; text-decoration: none; }
+.unit > h1 { font-size: 18pt; border-bottom: 2px solid #3cc79a; padding-bottom: 2mm; margin-top: 0; }
+article h2 { font-size: 14pt; margin: 8mm 0 2mm; }
+article p { margin: 0 0 3mm; text-align: justify; }
+.author { color: #6b7790; font-size: 10pt; font-style: italic; }
+.empty { color: #6b7790; font-style: italic; }
+@media print {
+  html { background: #fff; }
+  body { max-width: none; padding: 0; }
+  .toolbar { display: none; }
+  .cover, .toc { break-after: page; }
+  .unit { break-before: page; }
+  h1, h2 { break-after: avoid; }
+}
+@media screen and (max-width: 800px) { body { padding: 18mm 6mm; } .toolbar { margin: -18mm -6mm 10mm; } }

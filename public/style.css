@@ -456,3 +456,11 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .pg-act.quiet{background:var(--st-doing-bg);color:var(--st-doing)}
 :root:root .pg-phases li{display:grid;gap:6px}
 @media(max-width:640px){:root:root .pg-member{grid-template-columns:1fr}:root:root .pg-act{justify-self:start}}
+
+/* export */
+:root:root .export-form{display:grid;gap:10px;margin-top:14px}
+:root:root .export-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+:root:root .export-actions .btn{flex:1 1 180px}
+:root:root .export-note{font-size:12px;margin:4px 0 0}
+:root:root .pg-head{flex-wrap:wrap}
+:root:root .pg-export{margin-inline-start:auto;align-self:center}

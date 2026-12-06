@@ -100,6 +100,14 @@ Object.assign(EN, {
   'نسبة المهام المكتملة لكل عضو، وآخر مرة عدّل أو علّق أو رفع ملفًا في المشروع.':'Share of each member\'s tasks that are complete, and the last time they edited, commented or uploaded in this project.',
   'لا نشاط بعد':'No activity yet','آخر نشاط قبل':'Last active','يومًا':'days ago','يوم':'day ago','أيام':'days ago','نشط اليوم':'Active today',
 });
+Object.assign(EN, {
+  'تصدير المشروع':'Export the project','ملف واحد فيه صفحة غلاف بأسماء الفريق والمشرف، وفهرس، وكل الأقسام مرتّبة حسب المراحل.':'One document with a cover page naming the team and supervisor, a table of contents, and every section in phase order.',
+  'اكتب اسم من كتب كل قسم':'Show who wrote each section','أضف الأقسام التي لم يُكتب فيها شيء بعد':'Include sections with nothing written yet',
+  'تنزيل ملف Word':'Download Word file','نسخة PDF للطباعة':'PDF / print version',
+  'نسخة PDF تفتح في صفحة جديدة: اضغط «طباعة» واختر «حفظ بتنسيق PDF». الفهرس في ملف Word يكتمل تلقائيًا عند فتحه (إذا سألك Word عن تحديث الحقول فاختر «نعم»).':'The PDF version opens in a new page: press Print and choose Save as PDF. The Word table of contents fills in when the file opens (if Word asks to update fields, choose Yes).',
+  'إعداد':'Prepared by','إشراف':'Supervised by','المحتويات':'Contents','كتبه':'Written by','(لم يُكتب بعد)':'(not written yet)','لا يوجد محتوى مكتوب بعد.':'Nothing has been written yet.',
+  'طباعة / حفظ PDF':'Print / save as PDF','رجوع':'Back','في نافذة الطباعة اختر «حفظ بتنسيق PDF» كوجهة.':'In the print window choose Save as PDF as the destination.',
+});
 const unitName = (req, n) => req.lang === 'en' ? enText(UNITS[n]) : UNITS[n];
 const statusName = (req, status) => req.lang === 'en' ? enText(STATUS[status] || status) : STATUS[status] || status;
 const userName = (req, user) => user && req.lang === 'en' ? enText(user.name) : user?.name;
