@@ -600,3 +600,22 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .profile-av-wrap{position:relative;flex:0 0 auto}
 :root:root .profile-cam{position:absolute;bottom:0;inset-inline-end:-2px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 :root:root .profile-cam:hover{background:var(--st-done-bg);color:var(--st-done)}
+
+/* own profile photo: tap it for view / change / remove (camera badge, like social sites) */
+:root:root .profile-av{width:96px;height:96px;flex:0 0 96px;font-size:38px}
+:root:root .photo-menu-wrap{position:relative}
+:root:root .profile-av-btn{list-style:none;display:block;position:relative;border-radius:50%;cursor:pointer}
+:root:root .profile-av-btn::-webkit-details-marker{display:none}
+:root:root .profile-av-btn:hover .profile-av{filter:brightness(.92)}
+:root:root .profile-av-btn:focus-visible{outline:3px solid var(--st-done);outline-offset:3px}
+:root:root .profile-av-btn .profile-cam{bottom:2px;inset-inline-end:0;width:32px;height:32px}
+:root:root .photo-menu-wrap[open] .profile-cam,:root:root .profile-av-btn:hover .profile-cam{background:var(--st-done-bg);color:var(--st-done)}
+:root:root .photo-menu-wrap.uploading .profile-av{opacity:.55}
+:root:root .photo-menu-wrap.uploading .profile-cam{animation:pv-pulse 1s ease-in-out infinite}
+@keyframes pv-pulse{50%{transform:scale(1.15)}}
+:root:root .photo-menu{position:absolute;top:calc(100% + 8px);inset-inline-start:0;z-index:30;min-width:220px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--line-strong);box-shadow:0 14px 40px rgba(0,0,0,.18)}
+:root:root .photo-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:start;cursor:pointer}
+:root:root .photo-menu-item:hover,:root:root .photo-menu-item:focus-within{background:var(--st-done-bg)}
+:root:root .photo-menu-item.danger{color:#c0392b}
+:root:root .photo-menu-item.danger:hover{background:rgba(192,57,43,.1)}
+:root:root .photo-menu-hint{margin:4px 12px 6px;font-size:12px}

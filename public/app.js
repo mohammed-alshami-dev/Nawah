@@ -410,13 +410,15 @@ document.addEventListener('keydown', (event) => {
     document.body.append(view);
     return view;
   };
-  const open = (img) => {
+  const show = (src, name = '') => {
     const v = ensure();
-    v.querySelector('img').src = img.currentSrc || img.src;
-    v.querySelector('img').alt = img.dataset.name || '';
-    v.querySelector('.photo-view-name').textContent = img.dataset.name || '';
+    v.querySelector('img').src = src;
+    v.querySelector('img').alt = name;
+    v.querySelector('.photo-view-name').textContent = name;
     v.showModal();
   };
+  const open = (img) => show(img.currentSrc || img.src, img.dataset.name || '');
+  window.nawahShowPhoto = show;
   document.addEventListener('click', (event) => {
     const img = event.target.closest?.('img[data-zoom]');
     if (!img) return;

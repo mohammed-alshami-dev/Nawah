@@ -31,12 +31,29 @@ async function teamsOf(userId, viewer) {
   return rows.filter((r) => mine.has(r.team_id));
 }
 
+const CAM = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4ZM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>';
+const ICON = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// your own photo, as on social sites: tap it (it carries a camera badge) for a small menu: view, change, remove
+function ownPhoto(req, u, name) {
+  const has = P.photoUrl(u.id);
+  const av = avatar(u.id, name).replace('class="av ', 'class="av profile-av ').replace(' data-zoom', '').replace(' tabindex="0" role="button"', '');
+  return `<details class="photo-menu-wrap" id="photo"><summary class="profile-av-btn" aria-label="${text(req, 'الصورة الشخصية')}" title="${text(req, has ? 'تغيير الصورة' : 'إضافة صورة')}">${av}<span class="profile-cam">${CAM}</span></summary>
+    <div class="photo-menu">
+      ${has ? `<button type="button" class="photo-menu-item" data-photo-view="${has}" data-name="${esc(name)}">${ICON('M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z')}${text(req, 'عرض الصورة')}</button>` : ''}
+      <label class="photo-menu-item photo-pick">${ICON('M12 16V4M7 9l5-5 5 5M4 16v4h16v-4')}${text(req, has ? 'تغيير الصورة' : 'إضافة صورة')}<input type="file" name="photo" id="photo-input" form="photo-form" accept="image/jpeg,image/png,image/webp"></label>
+      ${has ? `<button type="submit" form="photo-delete" class="photo-menu-item danger">${ICON('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}${text(req, 'إزالة الصورة')}</button>` : ''}
+      <p class="mut photo-menu-hint">${text(req, 'JPG أو PNG أو WebP. نصغّرها ونقصّها مربّعًا تلقائيًا.')}</p>
+    </div></details>
+    <form method="post" action="/profile/photo" enctype="multipart/form-data" id="photo-form" hidden><input type="hidden" name="_csrf" value="${esc(req.csrf)}"></form>
+    ${has ? `<form method="post" action="/profile/photo/delete" id="photo-delete" hidden>${csrfField(req)}</form>` : ''}`;
+}
+
 async function profileBody(req, u, own) {
   const teams = await teamsOf(u.id, req.user);
   const name = userName(req, u);
   const spec = u.specialty && SPECIALTIES[u.specialty] ? text(req, SPECIALTIES[u.specialty]) : '';
   const link = u.link ? `<a href="${esc(u.link)}" target="_blank" rel="noopener noreferrer nofollow"><bdi dir="ltr">${esc(u.link.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</bdi></a>` : '';
-  const head = `<section class="card profile-head"><div class="profile-av-wrap">${avatar(u.id, name).replace('class="av ', 'class="av profile-av ')}${own ? `<a class="profile-cam" href="#photo" title="${text(req, 'تغيير الصورة')}" aria-label="${text(req, 'تغيير الصورة')}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4ZM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></a>` : ''}</div><div class="profile-id"><h1>${esc(name)}</h1>
+  const head = `<section class="card profile-head"><div class="profile-av-wrap">${own ? ownPhoto(req, u, name) : avatar(u.id, name).replace('class="av ', 'class="av profile-av ')}</div><div class="profile-id"><h1>${esc(name)}</h1>
     <p class="mut">${[spec, ...teams.map((t) => `${text(req, ROLE[t.role] || 'عضو في الفريق')} · ${esc(t.team_name)}`)].filter(Boolean).join(' — ')}</p>
     ${u.bio ? `<p class="profile-bio">${esc(u.bio)}</p>` : own ? `<p class="mut">${text(req, 'لم تكتب نبذة عنك بعد.')}</p>` : ''}
     <p class="profile-contact">${u.email ? `<a href="mailto:${esc(u.email)}"><bdi dir="ltr">${esc(u.email)}</bdi></a>` : ''}${link ? ` · ${link}` : ''}</p>
@@ -66,13 +83,6 @@ router.get('/profile', needLogin, async (req, res) => {
   const msg = { ok: ['form-success', 'تم حفظ ملفك الشخصي.'], name: ['form-alert', 'اكتب اسمًا من حرفين إلى 60 حرفًا.'], link: ['form-alert', 'الرابط غير صالح. استخدم رابطًا يبدأ بـ https://'] }[req.query.m];
   const isSupervisorSomewhere = Boolean(await db.prepare("SELECT 1 AS ok FROM team_members WHERE user_id=? AND role='supervisor'").get(u.id));
   const pmsg = { ok: ['form-success', 'تم تحديث صورتك.'], removed: ['form-success', 'تمت إزالة صورتك.'], bad: ['form-alert', 'الصورة غير صالحة. استخدم JPG أو PNG أو WebP بحجم أقل من 1 MB.'] }[req.query.photo];
-  const photoCard = `<section class="card" id="photo"><h2>${text(req, 'الصورة الشخصية')}</h2>${pmsg ? `<p class="${pmsg[0]}" role="status">${text(req, pmsg[1])}</p>` : ''}
-    <div class="photo-row"><div class="photo-preview" id="photo-preview">${avatar(u.id, u.name)}</div>
-    <form method="post" action="/profile/photo" enctype="multipart/form-data" class="photo-form" id="photo-form"><input type="hidden" name="_csrf" value="${esc(req.csrf)}">
-      <label class="btn ghost photo-pick">${text(req, 'اختر صورة')}<input type="file" name="photo" id="photo-input" accept="image/jpeg,image/png,image/webp" required></label>
-      <button class="btn" type="submit" id="photo-save">${text(req, 'حفظ الصورة')}</button>
-      <p class="mut photo-hint">${text(req, 'JPG أو PNG أو WebP. نصغّرها ونقصّها مربّعًا تلقائيًا.')}</p></form>
-    ${P.photoUrl(u.id) ? `<form method="post" action="/profile/photo/delete">${csrfField(req)}<button class="link danger-link" type="submit">${text(req, 'إزالة الصورة')}</button></form>` : ''}</div></section>`;
   const form = `<section class="card" id="edit"><h2>${text(req, 'تعديل ملفي')}</h2>${msg ? `<p class="${msg[0]}" role="status">${text(req, msg[1])}</p>` : ''}
     <form method="post" action="/profile" class="profile-form">${csrfField(req)}
       <label>${text(req, 'الاسم الظاهر')}<input name="name" value="${esc(u.name)}" minlength="2" maxlength="60" required></label>
@@ -87,7 +97,7 @@ router.get('/profile', needLogin, async (req, res) => {
     <form method="post" action="/password" class="profile-form">${csrfField(req)}<input type="hidden" name="from" value="profile">
       ${passField('pw-old', 'old', 'الحالية', 'current-password')}${passField('pw-new', 'new', 'الجديدة', 'new-password', 'minlength="8"')}${passField('pw-confirm', 'confirm', 'تأكيد كلمة المرور الجديدة', 'new-password', 'data-match-password="new"')}
       <p class="mut">${text(req, '8 أحرف على الأقل. عند التغيير تخرج أجهزتك الأخرى من الحساب.')}</p><button class="btn" type="submit">${text(req, 'تغيير كلمة السر')}</button></form></section>`;
-  res.send(page(req, 'ملفي الشخصي', `<div class="profile-page">${await profileBody(req, u, true)}${photoCard}${form}${passwordCard}</div><script src="/static/photo.js?v=1" defer></script>`));
+  res.send(page(req, 'ملفي الشخصي', `<div class="profile-page">${pmsg ? `<p class="${pmsg[0]}" role="status">${text(req, pmsg[1])}</p>` : ''}${await profileBody(req, u, true)}${form}${passwordCard}</div><script src="/static/photo.js?v=2" defer></script>`));
 });
 
 router.post('/profile', needLogin, needCsrf, async (req, res) => {

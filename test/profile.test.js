@@ -105,7 +105,10 @@ test('profile photo: upload, shown to teammates only, checked by content, remova
   assert.doesNotMatch(menu, /href="\/profile#photo"/, 'the photo is changed from the profile page, not the menu');
   assert.match(menu, /class="menu-out"/);
   assert.match(team, /data-zoom/, 'photos open large when clicked');
-  assert.match(await (await get('/profile', mate.cookie)).text(), /class="profile-cam" href="#photo"/);
+  const own = await (await get('/profile', mate.cookie)).text();
+  assert.match(own, /<summary class="profile-av-btn"[^>]*>[\s\S]*class="profile-cam"/, 'tap your own photo (camera badge) for the photo menu');
+  assert.match(own, /data-photo-view="\/users\/\d+\/photo/);
+  assert.match(own, /form="photo-delete"/);
   await send('/profile/photo/delete', { _csrf: mate.csrf }, mate.cookie);
   assert.strictEqual((await get(src, leader.cookie)).status, 404);
   assert.doesNotMatch(await (await get('/team', leader.cookie)).text(), new RegExp(`/users/${mate.id}/photo`));
