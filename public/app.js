@@ -46,6 +46,21 @@
   }
   document.querySelectorAll('.dashboard-toast').forEach((toast) => setTimeout(() => toast.remove(), 3000));
 
+  // A link to part of a page (for example the password message after saving) lands there at once,
+  // and just below the sticky header, instead of starting at the top and jumping a second later.
+  const header = document.querySelector('header');
+  const fitHeader = () => {
+    const sticky = header && getComputedStyle(header).position === 'sticky';
+    document.documentElement.style.scrollPaddingTop = sticky ? `${header.offsetHeight + 12}px` : '12px';
+  };
+  fitHeader();
+  window.addEventListener('resize', fitHeader);
+  const target = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  if (target) {
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    window.addEventListener('load', () => target.scrollIntoView({ block: 'start', behavior: 'instant' }), { once: true });
+  }
+
   document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
     toggle.addEventListener('click', () => {
       const input = document.getElementById(toggle.dataset.passwordToggle);
