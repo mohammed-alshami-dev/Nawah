@@ -118,14 +118,16 @@ test('two sign-ups racing on one pass open a single account', async () => {
   assert.strictEqual((await one("SELECT COUNT(*)::int n FROM users WHERE email IN ('r1@example.com','r2@example.com')")).n, 1);
 });
 
-test('per-visitor daily limit and AI failures', async () => {
-  planReply = null; // provider down: the visitor is told to retry and gets no pass
+test('per-visitor AI limit and AI failures never block signing up', async () => {
+  planReply = null; // provider down: the idea is saved without a preview and the visitor can still sign up
   const down = await post('/api/assess', idea({ title: 'Other' }));
-  assert.ok([429, 503].includes(down.status));
-  assert.strictEqual(cookieOf(down, 'lead'), '');
+  assert.strictEqual(down.status, 200);
+  assert.deepStrictEqual(JSON.parse(await down.text()), { preview: null, saved: true });
+  assert.ok(cookieOf(down, 'lead'), 'a sign-up pass all the same');
   planReply = goodPlan();
-  let last;
-  for (let i = 0; i < 6; i++) last = await post('/api/assess', idea({ title: 'Idea ' + i }));
-  assert.strictEqual(last.status, 429);
-  assert.strictEqual(JSON.parse(await last.text()).error, 'quota');
+  const kinds = [];
+  for (let i = 0; i < 12; i++) kinds.push(JSON.parse(await (await post('/api/assess', idea({ title: 'Idea ' + i }))).text()).preview ? 'ai' : 'saved');
+  // earlier tests in this file used some of this address's AI previews already
+  assert.strictEqual((await one("SELECT COUNT(*)::int n FROM leads WHERE plan<>'null'")).n, 5, 'AI previews stop at the per-address limit (LEAD_ASSESS_PER_IP_DAY=5 here)');
+  assert.deepStrictEqual(kinds.slice(-2), ['saved', 'saved'], 'then the idea is just saved');
 });

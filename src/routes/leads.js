@@ -1,5 +1,7 @@
 // Public idea assessment (landing page). Only a visitor whose idea went through it may create an account (see signup.js).
-// The assessment spends the shared free AI quota for anonymous visitors, so it is limited per address and per day.
+// The AI part spends the shared free AI quota for anonymous visitors, so it is limited per address and per day.
+// Those limits never block signing up: when the AI is off, busy or over its limit, the idea is saved without a
+// preview, the visitor creates the account, and the planner builds the plan inside it.
 const express = require('express');
 const crypto = require('crypto');
 const { db } = require('../db');
@@ -29,8 +31,18 @@ function teaser(plan) {
   };
 }
 
+// the idea without an AI preview: enough to open the sign-up form (plan stays null)
+async function saveIdea(res, ip, input, now) {
+  // ideas saved without AI cost nothing, but still keep one address from filling the table
+  if (Number((await db.prepare('SELECT COUNT(*) n FROM leads WHERE ip_hash=? AND created_at>?').get(ip, now - DAY)).n) >= limit('LEAD_SAVE_PER_IP_DAY', 60)) return fail(res, 429, 'quota');
+  const token = crypto.randomBytes(24).toString('hex');
+  await db.prepare('INSERT INTO leads(token_hash,ip_hash,input,plan,status,created_at) VALUES(?,?,?,?,?,?)')
+    .run(A.sha256(token), ip, JSON.stringify(input), 'null', 'assessed', now);
+  res.setHeader('Set-Cookie', `lead=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${LEAD_DAYS * 86400}${SECURE ? '; Secure' : ''}`);
+  res.json({ preview: null, saved: true });
+}
+
 router.post('/api/assess', A.sameSite, async (req, res) => {
-  if (!aiReady()) return fail(res, 503, 'closed');
   if (req.body.website) return fail(res, 400, 'input'); // hidden field: only automated forms fill it
   const now = Date.now(), ip = ipHash(req);
   const lang = req.lang;
@@ -39,21 +51,22 @@ router.post('/api/assess', A.sameSite, async (req, res) => {
   const picked = [...new Set([].concat(req.body.specialties || []).filter((k) => Object.hasOwn(A.SPECIALTIES, k)))].slice(0, 6);
   if (!title || description.length < 30 || !(weeks >= 2 && weeks <= 60) || !(size >= 1 && size <= 6)) return fail(res, 400, 'input');
   if (req.body.consent !== '1') return fail(res, 400, 'input');
+  const input = { title, description, weeks, tech: P.line(req.body.tech, 300), size, specialties: picked, lang };
 
-  if (Number((await db.prepare('SELECT COUNT(*) n FROM leads WHERE ip_hash=? AND created_at>?').get(ip, now - DAY)).n) >= limit('LEAD_ASSESS_PER_IP_DAY', 5)) return fail(res, 429, 'quota');
+  // AI previews: a few per address (a whole campus may share one) and a daily total; past them, the idea is just saved
   const used = async (sql, ...p) => Number((await db.prepare(sql).get(...p)).n);
-  if (await used('SELECT COUNT(*) n FROM ai_usage WHERE project_id=0 AND created_at>?', now - DAY) >= limit('AI_DAILY_LANDING', 40)
-    || await used('SELECT COUNT(*) n FROM ai_usage WHERE created_at>?', now - DAY) >= limit('AI_DAILY_TOTAL', 300)) return fail(res, 429, 'quota');
-  if (inFlight >= 3) return fail(res, 503, 'busy');
+  if (!aiReady() || inFlight >= 3
+    || await used("SELECT COUNT(*) n FROM leads WHERE ip_hash=? AND created_at>? AND plan<>'null'", ip, now - DAY) >= limit('LEAD_ASSESS_PER_IP_DAY', 10)
+    || await used('SELECT COUNT(*) n FROM ai_usage WHERE project_id=0 AND created_at>?', now - DAY) >= limit('AI_DAILY_LANDING', 40)
+    || await used('SELECT COUNT(*) n FROM ai_usage WHERE created_at>?', now - DAY) >= limit('AI_DAILY_TOTAL', 300)) return saveIdea(res, ip, input, now);
 
   // people are only specialities here: they have no accounts yet (negative ids can never match a real user)
   const members = Array.from({ length: size }, (_, i) => ({ id: -(i + 1), label: 'M' + (i + 1), specialty: picked[i] || '' }));
-  const input = { title, description, weeks, tech: P.line(req.body.tech, 300), size, specialties: picked, lang };
   await db.prepare('INSERT INTO ai_usage(project_id,user_id,created_at) VALUES(0,0,?)').run(now);
   inFlight++;
   let plan;
   try { plan = await P.makePlan(input, members, lang); } finally { inFlight--; }
-  if (!plan) return fail(res, 503, 'busy');
+  if (!plan) return saveIdea(res, ip, input, now);
   const token = crypto.randomBytes(24).toString('hex');
   await db.prepare('INSERT INTO leads(token_hash,ip_hash,input,plan,status,created_at) VALUES(?,?,?,?,?,?)')
     .run(A.sha256(token), ip, JSON.stringify(input), JSON.stringify(plan), 'assessed', now);

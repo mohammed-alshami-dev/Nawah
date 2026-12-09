@@ -3,13 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>نواة — Nawah</title>
-<meta name="description" content="من فكرة مشروع التخرج إلى خطة عمل واضحة لفريقك. From graduation idea to a clear team workflow.">
+<title>نواة — من فكرة التخرج إلى خطة عمل واضحة لفريقك</title>
+<meta name="description" content="نواة منصة لفرق مشاريع التخرج: قيّم فكرتك بالذكاء الاصطناعي، وزّع المهام على فريقك، وتابع التقدّم مع مشرفك في مكان واحد. From graduation idea to a clear team workflow.">
+<link rel="canonical" href="%BASE%/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="نواة — Nawah">
+<meta property="og:url" content="%BASE%/">
+<meta property="og:title" content="نواة — من فكرة التخرج إلى خطة عمل واضحة لفريقك">
+<meta property="og:description" content="قيّم فكرة مشروع تخرجك مجانًا، ووزّع المهام على فريقك، وتابع التقدّم مع مشرفك في مكان واحد.">
+<meta property="og:image" content="%BASE%/static/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="نواة — من فكرة التخرج إلى خطة عمل واضحة">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="نواة — من فكرة التخرج إلى خطة عمل واضحة لفريقك">
+<meta name="twitter:description" content="قيّم فكرة مشروع تخرجك مجانًا، ووزّع المهام على فريقك، وتابع التقدّم مع مشرفك في مكان واحد.">
+<meta name="twitter:image" content="%BASE%/static/og-image.png">
 <script src="/static/theme-boot.js"></script>
 <link rel="icon" href="/static/nawah-mark.png" type="image/png">
 <link rel="icon" href="/static/nawah-mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="/static/landing.css?v=6">
-<script src="/static/landing.js?v=5" defer></script>
+<link rel="stylesheet" href="/static/landing.css?v=7">
+<script src="/static/landing.js?v=6" defer></script>
 </head>
 <body>
 <header><div class="nav">
@@ -65,7 +81,7 @@
         </div>
         <fieldset class="spec"><legend data-i="fSpec"></legend><div id="specs" class="specs"></div></fieldset>
         <label><span data-i="fTech"></span><input name="tech" maxlength="300" placeholder="…"></label>
-        <label class="r"><input type="checkbox" name="consent" value="1" required><span data-i="fConsent"></span></label>
+        <label class="r"><input type="checkbox" name="consent" value="1" required><span data-i="fConsent"></span></label> <a class="consent-link" href="/privacy" target="_blank" rel="noopener" data-i="privacyRead"></a>
         <p class="form-msg" id="assessMsg" role="alert"></p>
         <button class="btn btn-accent" type="submit" id="assessBtn" data-i="fGo"></button>
         <p class="note" data-i="fNote"></p>
@@ -166,7 +182,7 @@
 </main>
 <footer><div class="wrap">
   <a class="flogo" href="#top"><img class="on-light" src="/static/nawah-mark.png" alt="" width="32" height="30"><img class="on-dark" src="/static/nawah-mark-dark.png" alt="" width="32" height="30"><span data-i="brand"></span></a>
-  <div class="flinks"><a href="#how" data-i="nav1"></a><a href="#features" data-i="nav2"></a><a href="#faq" data-i="nav3"></a><a href="/login" data-i="signin"></a></div>
+  <div class="flinks"><a href="#how" data-i="nav1"></a><a href="#features" data-i="nav2"></a><a href="#faq" data-i="nav3"></a><a href="/privacy" data-i="privacy"></a><a href="/login" data-i="signin"></a></div>
   <div>© 2026 <span data-i="brand"></span> · <span data-i="foot"></span></div>
 </div></footer>
 </body>

@@ -241,3 +241,6 @@ footer{padding:20px 0 48px;text-align:center;color:var(--muted-fg);font-size:14p
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.pk{display:none}}
 @media(max-width:640px){.win-bar{padding:12px 14px;font-size:11px}.lights{display:none}.run{flex:none}}
+
+/* consent: link to the privacy page */
+.consent-link{font-size:13px;color:var(--mint-ink,#2f9e78);text-decoration:underline;text-underline-offset:3px}

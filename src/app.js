@@ -10,8 +10,10 @@ const { reportError } = require('./alerts');
 
 const app = express();
 app.disable('x-powered-by');
-// behind Render/Heroku-style proxies set TRUST_PROXY=1 so req.ip is the real visitor (used by the login rate limit)
-if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+// behind Render/Heroku-style proxies req.ip must be the real visitor, or every visitor shares one address and one
+// set of rate limits (sign-in, sign-up, idea assessment). On Render (which sets RENDER) this is on by default;
+// TRUST_PROXY=1 turns it on elsewhere, TRUST_PROXY=0 turns it off.
+if (process.env.TRUST_PROXY === '1' || (process.env.RENDER && process.env.TRUST_PROXY !== '0')) app.set('trust proxy', 1);
 // Only these sites may show Nawah inside a frame (the portfolio runs it live in a project frame).
 // FRAME_ANCESTORS overrides the list; 'none' blocks framing completely, as before.
 const FRAME_ANCESTORS = process.env.FRAME_ANCESTORS || "'self' https://mohammed-portfolio-cts.pages.dev https://*.mohammed-portfolio-cts.pages.dev";
@@ -79,15 +81,20 @@ app.get('/theme.css', async (req, res) => {
 
 // routes
 app.use(require('./routes/leads').router);
-for (const name of ['landing', 'auth', 'signup', 'team', 'plan', 'admin', 'projects', 'notifications', 'attachments', 'dashboard', 'flow', 'deadlines', 'progress', 'export', 'search', 'profile', 'sections']) app.use(require('./routes/' + name));
+for (const name of ['landing', 'privacy', 'auth', 'reset', 'signup', 'team', 'plan', 'admin', 'projects', 'notifications', 'attachments', 'dashboard', 'flow', 'deadlines', 'progress', 'export', 'search', 'profile', 'sections']) app.use(require('./routes/' + name));
 
 // unknown paths and unexpected errors: generic pages, details only in the server log
-app.use((req, res) => {
+const notFound = (req, res) => {
   const en = req.lang === 'en';
   res.status(404).send(page(req, en ? 'Not found' : 'غير موجود', emptyState('404', en ? 'Not found' : 'الصفحة غير موجودة',
     en ? 'Sorry, the page you are looking for does not exist.' : 'عذرًا، الصفحة التي تبحث عنها غير موجودة.', `<a class="btn" href="/">${en ? 'Back to home' : 'العودة إلى الرئيسية'}</a>`)));
-});
+};
+app.use(notFound);
+// A number in the address that is not a whole number, or is too big for the database ("/sections/abc",
+// "/sections/99999999999"), is a page that does not exist: 404, not a server error and not an alert email.
+const BAD_NUMBER = new Set(['22P02', '22003']);
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  if (BAD_NUMBER.has(err?.code) && !res.headersSent) return notFound(req, res);
   console.error('Unhandled error on', req.method, req.path, '-', err?.message);
   // the route pattern (/sections/:id), not the address, so the same failure on different pages counts once
   reportError(`${req.method} ${req.route?.path || req.path}`, err);

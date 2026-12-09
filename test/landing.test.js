@@ -28,7 +28,7 @@ test('visitors see the landing page; it links to sign-up and sign-in and obeys t
   assert.strictEqual((await get('/register')).status, 403);
   // the platform's CSP allows no inline styles or scripts and no external assets
   assert.ok(!/ style="|<style|<script>| on\w+="/.test(html), 'inline code would be blocked');
-  assert.ok(!/(href|src)="https?:/.test(html), 'external asset');
+  assert.ok(!/(href|src)="https?:/.test(html.replace(/<link rel="canonical"[^>]*>/, '')), 'external asset');
   for (const asset of ['/static/landing.css', '/static/landing.js']) assert.strictEqual((await get(asset)).status, 200, asset);
   assert.ok(!fs.readFileSync(path.join(__dirname, '../public/landing.css'), 'utf8').includes('googleapis'));
   for (const name of ['إبراهيم', 'هدى']) assert.ok(!html.includes(name), 'a real member name is on the public page');

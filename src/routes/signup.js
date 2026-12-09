@@ -123,9 +123,10 @@ router.post('/verify', A.sameSite, async (req, res) => {
       const team = await tx.prepare('INSERT INTO teams(name) VALUES(?) RETURNING id').get(pending.team_name);
       await tx.prepare("INSERT INTO team_members(team_id,user_id,role) VALUES(?,?,'leader')").run(team.id, user.id);
       const project = await tx.prepare('INSERT INTO projects(team_id,name) VALUES(?,?) RETURNING id').get(team.id, pending.project_name);
-      // the full plan waits on /plan: the speciality slots were placeholders, so nobody owns a task yet
-      const input = JSON.parse(lead.input), plan = JSON.parse(lead.plan);
-      plan.tasks.forEach((t) => { t.owner = null; });
+      // the full plan waits on /plan: the speciality slots were placeholders, so nobody owns a task yet.
+      // An idea saved without an AI preview has no plan: /plan then opens the planner with the idea filled in.
+      const input = JSON.parse(lead.input), plan = JSON.parse(lead.plan || 'null');
+      if (plan) plan.tasks.forEach((t) => { t.owner = null; });
       await tx.prepare('INSERT INTO plan_drafts(project_id,input,questions,plan,updated_at) VALUES(?,?,NULL,?,?)')
         .run(project.id, JSON.stringify({ title: input.title, description: input.description, weeks: input.weeks, tech: input.tech }), JSON.stringify(plan), Date.now());
       await tx.prepare("UPDATE leads SET status='used',user_id=?,decided_at=? WHERE id=?").run(user.id, Date.now(), lead.id);

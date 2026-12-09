@@ -105,6 +105,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS temp_expires_at BIGINT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS invited_team_id INTEGER;
 CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(lower(email)) WHERE email IS NOT NULL;
 ALTER TABLE team_members ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'member';
+CREATE TABLE IF NOT EXISTS password_resets(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at BIGINT NOT NULL, created_at BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS pending_signups(
   token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL, specialty TEXT NOT NULL,
   team_name TEXT NOT NULL, project_name TEXT NOT NULL, pass_hash TEXT NOT NULL, code_hash TEXT NOT NULL,

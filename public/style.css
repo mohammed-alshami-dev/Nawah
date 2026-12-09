@@ -619,3 +619,18 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .photo-menu-item.danger{color:#c0392b}
 :root:root .photo-menu-item.danger:hover{background:rgba(192,57,43,.1)}
 :root:root .photo-menu-hint{margin:4px 12px 6px;font-size:12px}
+
+/* sign-in: forgot password link */
+:root:root .forgot-link{margin:-4px 0 12px;font-size:13px;text-align:end}
+:root:root .forgot-link a{color:var(--st-done);text-decoration:none;font-weight:600}
+:root:root .forgot-link a:hover{text-decoration:underline}
+
+/* privacy & terms page */
+:root:root .legal{max-width:760px;margin:0 auto;line-height:1.85}
+:root:root .legal h2{font-size:18px;margin:26px 0 8px}
+:root:root .legal ul{padding-inline-start:22px;margin:0}
+:root:root .legal li{margin:6px 0}
+:root:root .legal-back{margin-top:28px}
+:root:root .auth-legal{margin:10px 0 0;text-align:center;font-size:12px}
+:root:root .auth-legal a{color:var(--muted);text-decoration:none}
+:root:root .auth-legal a:hover{text-decoration:underline}

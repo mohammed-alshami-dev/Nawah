@@ -15,11 +15,14 @@ router.get('/login', async (req, res) => {
   if (req.user) return res.redirect('/');
   const ERRORS = { user: 'أدخل بريدك أو اسم المستخدم.', password: 'أدخل كلمة المرور.', invalid: 'البيانات غير صحيحة. تحقق من البريد وكلمة السر.', expired: 'انتهت صلاحية كلمة المرور المؤقتة. اطلب من قائد فريقك إعادة إرسال الدعوة.' };
   const error = req.query.b ? 'محاولات كثيرة، حاول بعد قليل' : ERRORS[req.query.e];
-  res.send(page(req, 'دخول', `<form class="card narrow auth-form" method="post" action="/login" data-loading-label="${text(req, 'جارٍ تسجيل الدخول...')}"><div class="login-brand"><img class="on-light" src="/static/nawah-logo.png" alt="نواة — Nawah" width="74" height="110"><img class="on-dark" src="/static/nawah-logo-dark.png" alt="نواة — Nawah" width="74" height="110"></div><h1>${text(req, 'أهلًا بكم 👋')}</h1><p class="mut">${text(req, 'أدخل بريدك الإلكتروني وكلمة السر.')}</p>${alertBox(req, error)}
+  const done = req.query.reset ? `<p class="form-success" role="status">${text(req, 'تم تعيين كلمة السر الجديدة. سجّل الدخول بها.')}</p>` : '';
+  res.send(page(req, 'دخول', `<form class="card narrow auth-form" method="post" action="/login" data-loading-label="${text(req, 'جارٍ تسجيل الدخول...')}"><div class="login-brand"><img class="on-light" src="/static/nawah-logo.png" alt="نواة — Nawah" width="74" height="110"><img class="on-dark" src="/static/nawah-logo-dark.png" alt="نواة — Nawah" width="74" height="110"></div><h1>${text(req, 'أهلًا بكم 👋')}</h1><p class="mut">${text(req, 'أدخل بريدك الإلكتروني وكلمة السر.')}</p>${done}${alertBox(req, error)}
   ${field(req, 'البريد الإلكتروني أو اسم المستخدم', 'name="identifier" maxlength="254" required autocomplete="username" autocapitalize="none" spellcheck="false"')}
   ${passwordField(req, 'login-password', 'password', 'كلمة السر', { autocomplete: 'current-password', minlength: false })}
+  <p class="forgot-link"><a href="/forgot">${text(req, 'نسيت كلمة السر؟')}</a></p>
   <button class="btn auth-submit" type="submit">${text(req, 'دخول')}</button>
-  <p class="auth-switch">${text(req, 'ليس لديك حساب؟')} <a href="/register">${text(req, 'إنشاء حساب')}</a></p></form>`));
+  <p class="auth-switch">${text(req, 'ليس لديك حساب؟')} <a href="/register">${text(req, 'إنشاء حساب')}</a></p>
+  <p class="auth-legal"><a href="/privacy">${text(req, 'الخصوصية وشروط الاستخدام')}</a></p></form>`));
 });
 router.post('/login', sameSite, async (req, res) => {
   const identifier = String(req.body.identifier || '').trim().slice(0, 254);
@@ -66,7 +69,7 @@ router.post('/password', needLogin, needCsrf, async (req, res) => {
   const u = await db.prepare('SELECT * FROM users WHERE id=?').get(req.user.id);
   const nw = String(req.body.new || '');
   if (!(await bcrypt.compare(String(req.body.old || ''), u.pass_hash))) return back('old');
-  if (nw.length < 8) return back('short');
+  if (nw.length < 8 || Buffer.byteLength(nw) > 72) return back('short');
   if (nw !== String(req.body.confirm || '')) return back('match');
   await db.prepare('UPDATE users SET pass_hash=? WHERE id=?').run(await bcrypt.hash(nw, 10), u.id);
   await db.prepare('DELETE FROM sessions WHERE user_id=? AND id<>?').run(u.id, cookies(req).sid); // sign out every other device

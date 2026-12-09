@@ -46,6 +46,8 @@ async function sendMail({ to, subject, text }) {
 }
 
 // ---------- messages (Arabic first, English below) ----------
+const resetMail = (to, name, link) => ({ to, subject: 'إعادة تعيين كلمة السر في نواة',
+  text: `أهلًا ${name}\n\nطُلب تعيين كلمة سر جديدة لحسابك في نواة. افتح هذا الرابط واختر كلمة سر جديدة:\n${link}\n\nالرابط صالح لمدة ساعة ويُستخدم مرة واحدة. إذا لم تطلب ذلك فتجاهل هذه الرسالة، وكلمة سرك الحالية تبقى كما هي.\n\n---\nSomeone asked to reset your Nawah password. Open this link to choose a new one:\n${link}\nIt works once, for one hour. If it was not you, ignore this message; your password stays the same.` });
 const codeMail = (to, name, code) => ({ to, subject: 'رمز تأكيد حسابك في نواة',
   text: `أهلًا ${name}\n\nرمز تأكيد بريدك: ${code}\nصالح لمدة 15 دقيقة. إذا لم تطلب إنشاء حساب فتجاهل هذه الرسالة.\n\n---\nYour Nawah verification code: ${code}\nIt expires in 15 minutes. If you did not ask for an account, ignore this message.` });
 const existsMail = (to) => ({ to, subject: 'لديك حساب في نواة',
@@ -75,4 +77,4 @@ const mentionMail = (to, name, actor, section, project, body, sectionId) => {
     text: `أهلًا ${name}\n\nأشار إليك ${actor} في تعليق على قسم «${section}» (${project}):\n\n«${excerpt}»\n\nللرد: ${appUrl()}/sections/${sectionId}#comments-card\n\n---\n${actor} mentioned you in a comment on "${section}" (${project}):\n"${excerpt}"\nReply: ${appUrl()}/sections/${sectionId}#comments-card` };
 };
 
-module.exports = { mentionMail, dueMail, mailReady, appUrl, sendMail, codeMail, existsMail, inviteMail, addedMail, supervisorInviteMail, supervisorAddedMail };
+module.exports = { resetMail, mentionMail, dueMail, mailReady, appUrl, sendMail, codeMail, existsMail, inviteMail, addedMail, supervisorInviteMail, supervisorAddedMail };
