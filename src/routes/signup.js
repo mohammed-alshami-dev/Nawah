@@ -10,6 +10,11 @@ const A = require('../accounts');
 const M = require('../mail');
 const { esc, page, csrfField } = require('../views');
 const { leadFor } = require('./leads');
+const turnstile = require('../turnstile');
+// one address may be a whole campus: a high cap per hour, and past a softer one a quick human check (if configured)
+const REGISTER_PER_IP_HOUR = () => Number(process.env.REGISTER_PER_IP_HOUR) || 300;
+const REGISTER_CHALLENGE_AFTER = () => Number(process.env.REGISTER_CHALLENGE_AFTER) || 15;
+const needsHuman = (req) => turnstile.enabled() && A.hits('register:' + req.ip) >= REGISTER_CHALLENGE_AFTER();
 
 const router = express.Router();
 const CODE_TTL = 15 * 60e3, RESEND_WAIT = 60e3, MAX_CODE_TRIES = 5, MAILS_PER_ADDRESS_PER_HOUR = 5;
@@ -21,6 +26,7 @@ const REGISTER_ERRORS = {
   invalid: 'راجع البيانات: كل الحقول مطلوبة، ولا يُسمح بالروابط في الأسماء.', email: 'البريد الإلكتروني غير صالح.',
   short: 'كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا.', match: 'كلمتا المرور غير متطابقتين.',
   slow: 'محاولات كثيرة. حاول لاحقًا.', mail: 'تعذّر إرسال رسالة التأكيد. حاول لاحقًا.',
+  human: 'أكّد أنك لست برنامجًا آليًا ثم أرسل النموذج مرة أخرى.',
 };
 // No account without an idea: the visitor must first present it to the AI assessment on the landing page.
 const needIdea = (req, res) => res.status(403).send(card(req, 'قيّم فكرتك أولًا', 'لا يمكن إنشاء حساب قبل عرض فكرة مشروعك على التقييم. التقييم مجاني ويستغرق ثوانٍ، وبعده يمكنك إنشاء حسابك مباشرة.',
@@ -40,6 +46,7 @@ router.get('/register', async (req, res) => {
   ${A.passwordField(req, 'new-password', 'new', 'كلمة السر')}
   ${A.passwordField(req, 'confirm-password', 'confirm', 'تأكيد كلمة السر', { match: true })}
   <p class="mut password-hint">${text(req, 'إنشاء كلمة مرور قوية')}</p>
+  ${needsHuman(req) ? turnstile.widget(req) : ''}
   <button class="btn auth-submit" type="submit">${text(req, 'إنشاء الحساب')}</button></form>
   <p class="auth-switch">${text(req, 'لديك حساب؟')} <a href="/login">${text(req, 'تسجيل الدخول')}</a></p>`));
 });
@@ -49,12 +56,14 @@ router.post('/register', A.sameSite, async (req, res) => {
   if (!lead) return needIdea(req, res);
   if (!M.mailReady()) return res.redirect('/register');
   const fail = (code) => res.redirect('/register?e=' + code);
-  if (!A.allow('register:' + req.ip, 10, 3600e3)) return fail('slow');
+  if (needsHuman(req) && !(await turnstile.verify(req.body['cf-turnstile-response'], req.ip))) return fail('human');
+  if (!A.allow('register:' + req.ip, REGISTER_PER_IP_HOUR(), 3600e3)) return fail('slow');
   const name = A.cleanLabel(req.body.name), team = A.cleanLabel(req.body.team), project = JSON.parse(lead.input).title;
   const specialty = Object.hasOwn(A.SPECIALTIES, req.body.specialty) ? req.body.specialty : '';
   if (!name || !team || !project || !specialty) return fail('invalid');
   const email = A.normalizeEmail(req.body.email);
   if (!email) return fail('email');
+  if (!A.allow('register-email:' + email, 5, 3600e3)) return fail('slow'); // the limit that matters is per person
   const password = String(req.body.new || '');
   const problem = A.passwordProblem(password, String(req.body.confirm || ''));
   if (problem) return fail(problem);

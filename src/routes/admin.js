@@ -12,7 +12,7 @@ const router = express.Router();
 // ---------- admin dashboard ----------
 const adminFlashText = {
   member: 'تمت إضافة العضو', 'member-updated': 'تم تحديث العضو', section: 'تم إنشاء القسم',
-  'section-updated': 'تم تحديث القسم', archived: 'تمت أرشفة القسم', restored: 'تمت استعادة القسم', 'permanently-deleted': 'تم حذف القسم نهائيًا', settings: 'تم حفظ الإعدادات',
+  'section-updated': 'تم تحديث القسم', archived: 'تمت أرشفة القسم', restored: 'تمت استعادة القسم', 'permanently-deleted': 'تم حذف القسم نهائيًا', 'member-deleted': 'تم حذف الحساب', settings: 'تم حفظ الإعدادات',
   team: 'تم حفظ الفريق', 'team-members': 'تم حفظ أعضاء الفريق', project: 'تم حفظ المشروع',
   duplicate: 'اسم المستخدم مستخدم بالفعل.', password: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.', lastAdmin: 'لا يمكن إيقاف آخر مدير.', invalid: 'راجع بيانات النموذج وحاول مجددًا.'
 };
@@ -38,7 +38,8 @@ router.get('/admin', needLogin, needAdmin, async (req, res) => {
       <div class="admin-fields"><label>${text(req, 'اسم العرض')}<input name="name" value="${esc(u.name)}" maxlength="80" required></label><label>${text(req, 'اسم المستخدم')}<input name="username" value="${esc(u.username)}" pattern="[A-Za-z0-9._-]{3,32}" minlength="3" maxlength="32" required></label>
       <label>${text(req, 'الدور')}<select name="role"><option value="member"${u.role === 'member' ? ' selected' : ''}>${text(req, 'عضو')}</option><option value="admin"${u.role === 'admin' ? ' selected' : ''}>${text(req, 'مدير')}</option></select></label>
       <label>${text(req, 'الحالة')}<select name="active"><option value="1"${u.active ? ' selected' : ''}>${text(req, 'نشط')}</option><option value="0"${!u.active ? ' selected' : ''}>${text(req, 'موقوف')}</option></select></label><label>${text(req, 'كلمة مرور أولية')}<input type="password" name="password" minlength="8" placeholder="••••••"></label></div>
-      <button class="btn alt" type="submit">${text(req, 'حفظ العضو')}</button></form>`).join('')}</div></section>
+      <button class="btn alt" type="submit">${text(req, 'حفظ العضو')}</button>${u.role !== 'admin' && !String(u.username).startsWith('deleted-') ? `<button class="btn danger-btn" type="submit" form="delete-user-${u.id}">${text(req, 'حذف الحساب')}</button>` : ''}</form>
+      ${u.role !== 'admin' && !String(u.username).startsWith('deleted-') ? `<form id="delete-user-${u.id}" method="post" action="/admin/members/${u.id}/delete" data-confirm="${text(req, 'حذف هذا الحساب نهائيًا؟ يُحذف اسمه وبريده وصورته، وفريقه إن لم يكن فيه غيره. لا يمكن التراجع.')}" hidden>${csrfField(req)}</form>` : ''}`).join('')}</div></section>
     <section class="card admin-card"><h2>${text(req, 'إضافة قسم')}</h2><form class="admin-grid" method="post" action="/admin/sections">${csrfField(req)}
       <label>${text(req, 'المشروع')}<select name="project_id" required>${activeProjects.map((p) => `<option value="${p.id}"${p.id === cur.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label><label>${text(req, 'عنوان القسم')}<input name="title" maxlength="180" required></label><label>${text(req, 'الوحدة')}<select name="unit">${[1,2,3,4].map((n) => `<option value="${n}">${text(req,'الوحدة')} ${n} · ${unitName(req,n)}</option>`).join('')}</select></label>
       <label>${text(req, 'المسؤول:')}<select name="owner_id">${owners}</select></label><label>${text(req, 'الصلاحية')}<select name="edit_mode"><option value="owner">${text(req, 'المسؤول فقط')}</option><option value="team">${text(req, 'الفريق كله')}</option></select></label>
@@ -89,6 +90,10 @@ router.post('/admin/members/:id/update', needLogin, needAdmin, needCsrf, async (
   if (password || !active) await db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id); // new password or disabled account: sign them out everywhere
   invalidateUsers();
   res.redirect('/admin?ok=member-updated');
+});
+router.post('/admin/members/:id/delete', needLogin, needAdmin, needCsrf, async (req, res) => {
+  const ok = await require('../accountdelete').deleteAccount(Number(req.params.id));
+  res.redirect(ok ? '/admin?ok=member-deleted' : '/admin?e=invalid');
 });
 router.post('/admin/sections', needLogin, needAdmin, needCsrf, async (req, res) => {
   const title = String(req.body.title || '').trim().slice(0,180), hint = String(req.body.hint || '').trim().slice(0,500);

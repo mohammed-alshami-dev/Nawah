@@ -26,7 +26,8 @@ const AR = (contact) => `
 <h2>حقوقك</h2>
 <ul>
 <li>تستطيع تعديل بيانات ملفك وصورتك وكلمة السر في أي وقت من «ملفي الشخصي».</li>
-<li>تستطيع طلب نسخة من بياناتك أو حذف حسابك وبياناتك${contact ? ` بمراسلتنا على <a href="mailto:${esc(contact)}"><bdi dir="ltr">${esc(contact)}</bdi></a>` : ' بالتواصل مع مدير المنصة'}. نحذف الحساب خلال 30 يومًا من الطلب، ويبقى ما كتبته في مشروع مشترك ظاهرًا لفريقك ما لم تطلب حذفه.</li>
+<li><b>حذف الحساب:</b> تحذف حسابك بنفسك فورًا من «ملفي الشخصي» ثم «حذف حسابي»: يُحذف اسمك وبريدك وصورتك ونبذتك، ويُحذف فريقك ومشروعه إن لم يكن فيه عضو غيرك. ما كتبته في مشروع مشترك يبقى لفريقك باسم «حساب محذوف».</li>
+<li>إن تعذّر عليك ذلك، أو أردت نسخة من بياناتك أو حذف مساهماتك من مشروع مشترك${contact ? `، راسلنا على <a href="mailto:${esc(contact)}"><bdi dir="ltr">${esc(contact)}</bdi></a>` : '، تواصل مع مدير المنصة'}، وننفّذ الطلب خلال 30 يومًا.</li>
 </ul>
 <h2>شروط الاستخدام</h2>
 <ul>
@@ -57,7 +58,8 @@ const EN = (contact) => `
 <h2>Your rights</h2>
 <ul>
 <li>You can change your profile, photo and password at any time from "My profile".</li>
-<li>You can ask for a copy of your data or for your account and data to be deleted${contact ? ` by writing to <a href="mailto:${esc(contact)}">${esc(contact)}</a>` : ' by contacting the platform administrator'}. We delete accounts within 30 days of the request; what you wrote in a shared project stays visible to your team unless you ask for it to be removed.</li>
+<li><b>Deleting your account:</b> do it yourself, at once, from "My profile" then "Delete my account": your name, email, photo and bio are deleted, and your team and its project too if nobody else is in it. What you wrote in a shared project stays for your team under "Deleted account".</li>
+<li>If you cannot, or you want a copy of your data or your contributions removed from a shared project${contact ? `, write to <a href="mailto:${esc(contact)}">${esc(contact)}</a>` : ', contact the platform administrator'}; we act on it within 30 days.</li>
 </ul>
 <h2>Terms of use</h2>
 <ul>

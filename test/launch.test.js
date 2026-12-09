@@ -114,3 +114,86 @@ test('link previews, search engines and the privacy page', async () => {
   assert.match(text, /mailto:hello@example\.test/);
   assert.strictEqual(where(await get('/terms')), '/privacy');
 });
+
+test('a busy network gets a quick human check (Turnstile) instead of a wall; without keys it is off', async () => {
+  const T = require('../src/turnstile');
+  assert.strictEqual(T.enabled(), false, 'off unless both keys are set');
+  process.env.TURNSTILE_SITE_KEY = 'site-key-1'; process.env.TURNSTILE_SECRET_KEY = 'secret-1';
+  process.env.LEAD_CHALLENGE_AFTER = '3'; process.env.REGISTER_CHALLENGE_AFTER = '2';
+  T.setVerifier(async (token) => token === 'human-ok');
+  try {
+    // the content policy lets the check load only while it is on
+    assert.match((await get('/login')).headers.get('content-security-policy'), /script-src 'self' https:\/\/challenges\.cloudflare\.com/);
+    await pool.query('DELETE FROM leads');
+    for (let i = 0; i < 3; i++) assert.strictEqual((await send('/api/assess', { ...idea, title: 'شبكة ' + i })).status, 200);
+    const asked = await send('/api/assess', { ...idea, title: 'شبكة 4' });
+    assert.strictEqual(asked.status, 403);
+    assert.deepStrictEqual(await asked.json(), { error: 'captcha', sitekey: 'site-key-1' });
+    assert.strictEqual((await send('/api/assess', { ...idea, title: 'شبكة 4', 'cf-turnstile-response': 'bot' })).status, 403);
+    assert.strictEqual((await send('/api/assess', { ...idea, title: 'شبكة 4', 'cf-turnstile-response': 'human-ok' })).status, 200, 'one tap and through');
+
+    // sign-up: past the softer limit the form carries the check, and a post without it is turned back
+    const lead = leadOf(await send('/api/assess', { ...idea, 'cf-turnstile-response': 'human-ok' }));
+    const reg = (email, extra = {}) => send('/register', { name: 'طالب', email, specialty: 'backend', team: 'فريق', new: 'student-pass-1', confirm: 'student-pass-1', ...extra }, lead);
+    await reg('s1@example.com'); await reg('s2@example.com');
+    assert.match(await (await get('/register', lead)).text(), /class="cf-turnstile" data-sitekey="site-key-1"/);
+    assert.match(where(await reg('s3@example.com')), /e=human/);
+    assert.match(where(await reg('s3@example.com', { 'cf-turnstile-response': 'human-ok' })), /^\/verify\?t=/);
+  } finally {
+    delete process.env.TURNSTILE_SITE_KEY; delete process.env.TURNSTILE_SECRET_KEY;
+  }
+  assert.doesNotMatch((await get('/login')).headers.get('content-security-policy'), /cloudflare/);
+});
+
+test('the sign-up limit is per person (email), not per network', async () => {
+  process.env.REGISTER_CHALLENGE_AFTER = '1000';
+  const lead = leadOf(await send('/api/assess', { ...idea, title: 'حد البريد' }));
+  const reg = (email) => send('/register', { name: 'طالب', email, specialty: 'backend', team: 'فريق', new: 'student-pass-1', confirm: 'student-pass-1' }, lead);
+  // many classmates on one network
+  for (let i = 0; i < 15; i++) assert.match(where(await reg(`class${i}@example.com`)), /^\/verify\?t=/, 'classmate ' + i);
+  // one address hammered
+  let last;
+  for (let i = 0; i < 6; i++) last = await reg('same@example.com');
+  assert.match(where(last), /e=slow/);
+});
+
+test('deleting my account: identity removed, a team I share stays (with a new leader), a team of my own goes', async () => {
+  const bcrypt = require('bcryptjs');
+  const hash = await bcrypt.hash('pass-word-11', 4);
+  const mk = async (u, email) => (await pool.query("INSERT INTO users(username,name,pass_hash,email,email_verified_at,bio) VALUES($1,$1,$2,$3,$4,'bio') RETURNING id", [u, hash, email, new Date().toISOString()])).rows[0].id;
+  const rana = await mk('rana', 'rana@example.com'), omar = await mk('omar', 'omar@example.com');
+  const shared = (await pool.query("INSERT INTO teams(name) VALUES('فريق مشترك') RETURNING id")).rows[0].id;
+  const solo = (await pool.query("INSERT INTO teams(name) VALUES('فريقي وحدي') RETURNING id")).rows[0].id;
+  await pool.query("INSERT INTO team_members(team_id,user_id,role) VALUES($1,$2,'leader'),($1,$3,'member'),($4,$2,'leader')", [shared, rana, omar, solo]);
+  const sharedProject = (await pool.query('INSERT INTO projects(team_id,name) VALUES($1,$2) RETURNING id', [shared, 'مشروع مشترك'])).rows[0].id;
+  const soloProject = (await pool.query('INSERT INTO projects(team_id,name) VALUES($1,$2) RETURNING id', [solo, 'مشروعي'])).rows[0].id;
+  const sec = (await pool.query("INSERT INTO sections(unit,pos,title,project_id,owner_id,status) VALUES(1,0,'قسم مشترك',$1,$2,'doing') RETURNING id", [sharedProject, rana])).rows[0].id;
+  const soloSec = (await pool.query("INSERT INTO sections(unit,pos,title,project_id,owner_id,status) VALUES(1,0,'قسمي',$1,$2,'doing') RETURNING id", [soloProject, rana])).rows[0].id;
+  await pool.query("INSERT INTO comments(section_id,user_id,body,created_at) VALUES($1,$2,'تعليقي المشترك',$4),($3,$2,'تعليقي الخاص',$4)", [sec, rana, soloSec, new Date().toISOString()]);
+
+  const cookie = sid(await send('/login', { identifier: 'rana@example.com', password: 'pass-word-11' }));
+  const profile = await (await get('/profile', cookie)).text();
+  assert.match(profile, /id="delete"/);
+  assert.match(profile, /فريقي وحدي/, 'it says which team would be deleted');
+  assert.match(profile, /تنتقل القيادة إلى omar/);
+  const csrf = profile.match(/name="_csrf" value="([^"]+)"/)[1];
+  assert.match(where(await send('/profile/delete', { _csrf: csrf, password: 'wrong-pass-1', confirm: '1' }, cookie)), /del=password/);
+  assert.match(where(await send('/profile/delete', { _csrf: csrf, password: 'pass-word-11' }, cookie)), /del=confirm/);
+  assert.strictEqual((await send('/profile/delete', { password: 'pass-word-11', confirm: '1' }, cookie)).status, 403, 'needs the form token');
+  assert.strictEqual(where(await send('/profile/delete', { _csrf: csrf, password: 'pass-word-11', confirm: '1' }, cookie)), '/login?deleted=1');
+
+  const u = (await pool.query('SELECT name,email,bio,active FROM users WHERE id=$1', [rana])).rows[0];
+  assert.deepStrictEqual(u, { name: 'حساب محذوف', email: null, bio: null, active: 0 });
+  assert.strictEqual(where(await get('/', cookie)), '/login', 'signed out');
+  assert.strictEqual(where(await send('/login', { identifier: 'rana@example.com', password: 'pass-word-11' })), '/login?e=invalid');
+  // the shared team stays, Omar leads it, the shared comment stays, the task is unassigned
+  assert.strictEqual((await pool.query('SELECT role FROM team_members WHERE team_id=$1 AND user_id=$2', [shared, omar])).rows[0].role, 'leader');
+  assert.strictEqual((await pool.query('SELECT owner_id FROM sections WHERE id=$1', [sec])).rows[0].owner_id, null);
+  assert.strictEqual((await pool.query("SELECT COUNT(*)::int n FROM comments WHERE body='تعليقي المشترك'")).rows[0].n, 1);
+  // her own team is gone with its project, sections and comments
+  assert.strictEqual((await pool.query('SELECT COUNT(*)::int n FROM teams WHERE id=$1', [solo])).rows[0].n, 0);
+  assert.strictEqual((await pool.query('SELECT COUNT(*)::int n FROM projects WHERE id=$1', [soloProject])).rows[0].n, 0);
+  assert.strictEqual((await pool.query("SELECT COUNT(*)::int n FROM comments WHERE body='تعليقي الخاص'")).rows[0].n, 0);
+  // the address can be used for a new account
+  assert.strictEqual((await pool.query("SELECT COUNT(*)::int n FROM users WHERE lower(email)='rana@example.com'")).rows[0].n, 0);
+});

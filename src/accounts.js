@@ -52,6 +52,7 @@ function allow(key, max, windowMs) {
   if (!w || now > w.until) { w = { n: 0, until: now + windowMs }; windows.set(key, w); }
   return ++w.n <= max;
 }
+const hits = (key) => { const w = windows.get(key); return w && Date.now() <= w.until ? w.n : 0; };
 
 // forms used before signing in have no session token: refuse posts coming from another site
 const sameSite = (req, res, next) => (req.get('sec-fetch-site') === 'cross-site' ? res.status(403).send('Forbidden') : next());
@@ -73,5 +74,5 @@ const specialtySelect = (req, selected = '') => `<label>${text(req, 'تخصصك'
 
 module.exports = {
   SPECIALTIES, TEMP_PASSWORD_DAYS, maxTeamSize, normalizeEmail, cleanLabel, passwordProblem, sha256, newCode, tempPassword,
-  newUsername, allow, sameSite, startSession, alertBox, field, passwordField, specialtySelect,
+  newUsername, allow, hits, sameSite, startSession, alertBox, field, passwordField, specialtySelect,
 };

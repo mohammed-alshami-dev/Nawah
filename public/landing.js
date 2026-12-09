@@ -79,7 +79,7 @@ lockedLine:"مهام أخرى عددها {n}، وارتباطات بين الم�
 rT:"هل أعجبتك الخطة؟",rS:"أنشئ حسابك الآن: أضف أعضاء فريقك وتخصصاتهم، فتُبنى خطتك الكاملة عليهم لتراجعها وتعتمدها، وتصلهم الدعوات تلقائيًا.",rName:"اسمك",rEmail:"بريدك الإلكتروني",rSpec:"تخصصك",rPick:"اختر تخصصك",rPhone:"رقم واتساب (اختياري)",rUni:"الجامعة (اختياري)",
 rConsent:"أوافق على أن تراجع الإدارة بياناتي وتراسلني على بريدي",rGo:"أنشئ حسابي وافتح الخطة كاملة",rDone:"وصلنا طلبك. سنراجعه ونرسل لك بريدًا فيه بيانات الدخول عند قبوله.",
 specs:{frontend:"واجهات أمامية",backend:"خلفية",mobile:"تطبيقات جوال",database:"قواعد بيانات",design:"تصميم",analysis:"تحليل وتوثيق",ai:"ذكاء اصطناعي",other:"آخر"},
-e_input:"راجع الحقول: الوصف 30 حرفًا على الأقل، ولا بد من الموافقة.",e_quota:"بلغ التقييم المجاني حدّه لهذا اليوم. حاول غدًا.",e_busy:"الخدمة مشغولة الآن. حاول بعد قليل.",e_closed:"التقييم غير متاح حاليًا.",saved:"حفظنا فكرتك ✓ التقييم الآلي مزدحم الآن، فستُبنى خطتك داخل حسابك. ننقلك لإنشاء الحساب…",e_net:"تعذّر الاتصال. تحقق من الإنترنت وحاول مجددًا."});
+e_input:"راجع الحقول: الوصف 30 حرفًا على الأقل، ولا بد من الموافقة.",e_quota:"بلغ التقييم المجاني حدّه لهذا اليوم. حاول غدًا.",e_busy:"الخدمة مشغولة الآن. حاول بعد قليل.",e_closed:"التقييم غير متاح حاليًا.",captcha:"تحقق سريع: أكّد أنك لست برنامجًا آليًا، ثم اضغط «قيّم فكرتي» مرة أخرى.",saved:"حفظنا فكرتك ✓ التقييم الآلي مزدحم الآن، فستُبنى خطتك داخل حسابك. ننقلك لإنشاء الحساب…",e_net:"تعذّر الاتصال. تحقق من الإنترنت وحاول مجددًا."});
 Object.assign(T.en,{cta1:"Assess your idea",heroBtn:"Assess your idea for free",heroNote:"Describe your idea and get a mini preview of its plan in seconds.",bandBtn:"Assess your idea now",
 iT:"Assess your project idea now",iS:"Tell us about your project and we show a mini preview of its plan. If you like it, request your full workflow.",
 fTitle:"Idea name",fDesc:"Describe it: what problem, which users, and the main features?",fWeeks:"How many weeks until the deadline?",fSize:"Team size",fSpec:"Team specialities (pick what applies)",fTech:"Technologies you know or want (optional)",
@@ -90,7 +90,7 @@ lockedLine:"Plus {n} more tasks and {l} links between them, with roles assigned,
 rT:"Like the plan?",rS:"Create your account now: add your teammates and their specialities, the full plan is built on them for you to review and approve, and their invitations go out automatically.",rName:"Your name",rEmail:"Your email",rSpec:"Your speciality",rPick:"Choose your speciality",rPhone:"WhatsApp number (optional)",rUni:"University (optional)",
 rConsent:"I agree that the team reviews my details and emails me",rGo:"Create my account and open the full plan",rDone:"We got your request. We will review it and email your sign-in details once it is approved.",
 specs:{frontend:"Frontend",backend:"Backend",mobile:"Mobile apps",database:"Databases",design:"Design",analysis:"Analysis & docs",ai:"AI",other:"Other"},
-e_input:"Check the fields: the description needs 30 characters and you must agree.",e_quota:"The free assessment limit for today has been reached. Try tomorrow.",e_busy:"The service is busy. Try again shortly.",e_closed:"Assessment is not available right now.",saved:"Your idea is saved ✓ The AI assessment is busy right now, so your plan will be built inside your account. Taking you to sign up…",e_net:"Connection failed. Check your internet and try again."});
+e_input:"Check the fields: the description needs 30 characters and you must agree.",e_quota:"The free assessment limit for today has been reached. Try tomorrow.",e_busy:"The service is busy. Try again shortly.",e_closed:"Assessment is not available right now.",captcha:"Quick check: confirm you are not a bot, then press the button again.",saved:"Your idea is saved ✓ The AI assessment is busy right now, so your plan will be built inside your account. Taking you to sign up…",e_net:"Connection failed. Check your internet and try again."});
 Object.assign(T.ar,{bHead:"معاينة للوحة المهام",w1:"سارة · واجهات",w2:"أحمد · بيانات",w3:"محمد · خلفية",w4:"ليان · تحليل",phTitle:"تطبيق لحجز مواعيد العيادة الجامعية",aiTag:"ذكاء اصطناعي",donut:"٨٢٪",donutAl:"مثال: درجة جدوى 82٪",roT:"كل دور يرى ما يخصّه",roS:"منصة واحدة، ومنظور مختلف لكل عضو.",n1s:"فكرة جديدة",n2s:"الفريق موثّق",n3s:"الجدوى والمدة",n4s:"المحرك",n5s:"حسب التخصص",n6s:"18 مهمة",n7s:"من ينتظر من",sample:{title:"تطبيق لحجز مواعيد العيادة الجامعية",feasibility:"feasible",weeks:10,phases:["التحليل","التصميم","التطوير","الاختبار"]},sampleLocked:"مهام أخرى وارتباطات بين المهام، مع توزيع الأدوار، تظهر في مسارك الكامل.",fNote:"إنشاء الحساب متاح فقط بعد تقييم فكرتك. يُرسل ما تكتبه إلى خدمة ذكاء اصطناعي خارجية، فلا تكتب أسماء أو بيانات شخصية أو أسرارًا."});
 Object.assign(T.en,{bHead:"Task board preview",w1:"Sara · UI",w2:"Ahmad · Data",w3:"Mohammad · Backend",w4:"Layan · Analysis",phTitle:"University clinic booking app",aiTag:"AI",donut:"82%",donutAl:"Example: feasibility score 82%",roT:"Each role sees what matters to it",roS:"One platform, a different view for every member.",n1s:"new idea",n2s:"team verified",n3s:"feasibility & time",n4s:"the engine",n5s:"by speciality",n6s:"18 tasks",n7s:"who waits on whom",sample:{title:"University clinic booking app",feasibility:"feasible",weeks:10,phases:["Analysis","Design","Development","Testing"]},sampleLocked:"More tasks and the links between them, with roles assigned, appear in your full workflow.",fNote:"You can create an account only after your idea is assessed. What you write is sent to an external AI service, so do not include names, personal data or secrets."});
 Object.assign(T.en,{brand:"Nawah",signin:"Sign in",bandBtn:"Create your team account",rcta:"For a plan based on your own idea, create your team account and use the planning assistant."});
@@ -201,13 +201,22 @@ async function post(url,form){
   let data={};try{data=await res.json()}catch(e){}
   return {ok:res.ok,data};
 }
+// Cloudflare's human check, loaded only when the server asks for it (a busy network)
+function human(form,sitekey){
+  let box=form.querySelector(".cf-turnstile");
+  if(box){if(window.turnstile)window.turnstile.reset(box);return}
+  box=document.createElement("div");box.className="cf-turnstile";form.querySelector("[type=submit]").before(box);
+  const draw=()=>window.turnstile.render(box,{sitekey,language:L});
+  if(window.turnstile)return draw();
+  const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.async=true;s.onload=draw;document.head.append(s);
+}
 async function submit(form,url,btnId,msgId,label,done){
   if(sending)return;
   if(!form.reportValidity())return;
   const btn=$(btnId);sending=true;btn.disabled=true;btn.textContent=T[L].wait;say(msgId,"");
   try{
     const {ok,data}=await post(url,form);
-    if(ok)done(data);else say(msgId,T[L]["e_"+(data.error||"net")]||T[L].e_net);
+    if(ok)done(data);else if(data.error==="captcha"){human(form,data.sitekey);say(msgId,T[L].captcha)}else say(msgId,T[L]["e_"+(data.error||"net")]||T[L].e_net);
   }catch(e){say(msgId,T[L].e_net)}
   finally{sending=false;btn.disabled=false;btn.textContent=T[L][label]}
 }

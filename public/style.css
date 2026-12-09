@@ -634,3 +634,10 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .auth-legal{margin:10px 0 0;text-align:center;font-size:12px}
 :root:root .auth-legal a{color:var(--muted);text-decoration:none}
 :root:root .auth-legal a:hover{text-decoration:underline}
+
+/* profile: delete my account */
+:root:root .danger-card{border-color:rgba(192,57,43,.35)}
+:root:root .danger-card h2{color:#c0392b}
+:root:root .delete-effects{margin:8px 0 14px;padding-inline-start:20px;line-height:1.8}
+:root:root .danger-btn{background:#c0392b;border-color:#c0392b;color:#fff}
+:root:root .danger-btn:hover{background:#a93226}

@@ -10,6 +10,7 @@ const P = require('../planner');
 const { cookies } = require('../auth');
 const { aiReady } = require('../ai');
 const { SECURE } = require('../config');
+const turnstile = require('../turnstile');
 const LEAD_DAYS = 7; // how long an assessment allows signing up
 
 const router = express.Router();
@@ -33,8 +34,6 @@ function teaser(plan) {
 
 // the idea without an AI preview: enough to open the sign-up form (plan stays null)
 async function saveIdea(res, ip, input, now) {
-  // ideas saved without AI cost nothing, but still keep one address from filling the table
-  if (Number((await db.prepare('SELECT COUNT(*) n FROM leads WHERE ip_hash=? AND created_at>?').get(ip, now - DAY)).n) >= limit('LEAD_SAVE_PER_IP_DAY', 60)) return fail(res, 429, 'quota');
   const token = crypto.randomBytes(24).toString('hex');
   await db.prepare('INSERT INTO leads(token_hash,ip_hash,input,plan,status,created_at) VALUES(?,?,?,?,?,?)')
     .run(A.sha256(token), ip, JSON.stringify(input), 'null', 'assessed', now);
@@ -52,6 +51,13 @@ router.post('/api/assess', A.sameSite, async (req, res) => {
   if (!title || description.length < 30 || !(weeks >= 2 && weeks <= 60) || !(size >= 1 && size <= 6)) return fail(res, 400, 'input');
   if (req.body.consent !== '1') return fail(res, 400, 'input');
   const input = { title, description, weeks, tech: P.line(req.body.tech, 300), size, specialties: picked, lang };
+
+  // one address may be a whole campus: a high daily cap, and past a softer one a quick human check (if configured)
+  const fromHere = Number((await db.prepare('SELECT COUNT(*) n FROM leads WHERE ip_hash=? AND created_at>?').get(ip, now - DAY)).n);
+  if (fromHere >= limit('LEAD_PER_IP_DAY', 500)) return fail(res, 429, 'quota');
+  if (turnstile.enabled() && fromHere >= limit('LEAD_CHALLENGE_AFTER', 20) && !(await turnstile.verify(req.body['cf-turnstile-response'], req.ip))) {
+    return res.status(403).json({ error: 'captcha', sitekey: turnstile.siteKey() });
+  }
 
   // AI previews: a few per address (a whole campus may share one) and a daily total; past them, the idea is just saved
   const used = async (sql, ...p) => Number((await db.prepare(sql).get(...p)).n);

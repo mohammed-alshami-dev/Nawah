@@ -3,6 +3,9 @@
 const express = require('express');
 const multer = require('multer');
 const P = require('../photos');
+const bcrypt = require('bcryptjs');
+const AD = require('../accountdelete');
+const { setCookie } = require('../auth');
 const { needLogin, needCsrf } = require('../auth');
 const { db } = require('../db');
 const { STATUS, text, statusName, userName } = require('../i18n');
@@ -97,7 +100,7 @@ router.get('/profile', needLogin, async (req, res) => {
     <form method="post" action="/password" class="profile-form">${csrfField(req)}<input type="hidden" name="from" value="profile">
       ${passField('pw-old', 'old', 'الحالية', 'current-password')}${passField('pw-new', 'new', 'الجديدة', 'new-password', 'minlength="8"')}${passField('pw-confirm', 'confirm', 'تأكيد كلمة المرور الجديدة', 'new-password', 'data-match-password="new"')}
       <p class="mut">${text(req, '8 أحرف على الأقل. عند التغيير تخرج أجهزتك الأخرى من الحساب.')}</p><button class="btn" type="submit">${text(req, 'تغيير كلمة السر')}</button></form></section>`;
-  res.send(page(req, 'ملفي الشخصي', `<div class="profile-page">${pmsg ? `<p class="${pmsg[0]}" role="status">${text(req, pmsg[1])}</p>` : ''}${await profileBody(req, u, true)}${form}${passwordCard}</div><script src="/static/photo.js?v=2" defer></script>`));
+  res.send(page(req, 'ملفي الشخصي', `<div class="profile-page">${pmsg ? `<p class="${pmsg[0]}" role="status">${text(req, pmsg[1])}</p>` : ''}${await profileBody(req, u, true)}${form}${passwordCard}${await deleteCard(req, u)}</div><script src="/static/photo.js?v=2" defer></script>`));
 });
 
 router.post('/profile', needLogin, needCsrf, async (req, res) => {
@@ -124,6 +127,31 @@ router.post('/profile/photo', needLogin, (req, res, next) => upload.single('phot
   await P.savePhoto(req.user.id, mime, req.file.buffer);
   res.redirect('/profile?photo=ok#photo');
 });
+// ---------- deleting my account ----------
+async function deleteCard(req, u) {
+  if (u.role === 'admin') return ''; // the site admin keeps their account (another admin can remove it)
+  const e = { password: 'كلمة السر غير صحيحة.', confirm: 'ضع علامة على «أفهم أن الحذف نهائي» للمتابعة.' }[req.query.del];
+  const effects = (await AD.deletionPlan(u.id)).map((t) => t.removed
+    ? `<li>${text(req, 'سيُحذف فريق')} «${esc(t.name)}» ${text(req, 'ومشروعه وكل محتواه، لأنه لا يوجد فيه عضو غيرك.')}</li>`
+    : `<li>${text(req, 'يبقى فريق')} «${esc(t.name)}» ${text(req, 'لزملائك، وتبقى مساهماتك فيه باسم «حساب محذوف».')}${t.newLeader ? ` ${text(req, 'تنتقل القيادة إلى')} ${esc(t.newLeader.name)}.` : ''}</li>`).join('');
+  return `<section class="card danger-card" id="delete"><h2>${text(req, 'حذف حسابي')}</h2>
+    <p class="mut">${text(req, 'يُحذف اسمك وبريدك وصورتك ونبذتك، وتخرج من كل أجهزتك. لا يمكن التراجع عن ذلك.')}</p>
+    ${effects ? `<ul class="delete-effects">${effects}</ul>` : ''}${e ? `<p class="form-alert" role="alert">${text(req, e)}</p>` : ''}
+    <form method="post" action="/profile/delete" class="profile-form" data-confirm="${text(req, 'حذف حسابك نهائيًا؟ لا يمكن التراجع عن ذلك.')}">${csrfField(req)}
+      <label>${text(req, 'كلمة السر الحالية')}<input type="password" name="password" required autocomplete="current-password"></label>
+      <label class="r"><input type="checkbox" name="confirm" value="1" required> ${text(req, 'أفهم أن الحذف نهائي')}</label>
+      <button class="btn danger-btn" type="submit">${text(req, 'حذف حسابي نهائيًا')}</button></form></section>`;
+}
+router.post('/profile/delete', needLogin, needCsrf, async (req, res) => {
+  const u = await db.prepare('SELECT id,role,pass_hash FROM users WHERE id=?').get(req.user.id);
+  if (!u || u.role === 'admin') return res.redirect('/profile');
+  if (req.body.confirm !== '1') return res.redirect('/profile?del=confirm#delete');
+  if (!(await bcrypt.compare(String(req.body.password || ''), u.pass_hash))) return res.redirect('/profile?del=password#delete');
+  await AD.deleteAccount(u.id);
+  setCookie(res, '', 0);
+  res.redirect('/login?deleted=1');
+});
+
 router.post('/profile/photo/delete', needLogin, needCsrf, async (req, res) => {
   await P.deletePhoto(req.user.id);
   res.redirect('/profile?photo=removed#photo');
