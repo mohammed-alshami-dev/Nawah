@@ -166,6 +166,12 @@ CREATE TABLE IF NOT EXISTS team_invites(id SERIAL PRIMARY KEY,
   role TEXT NOT NULL DEFAULT 'member', invited_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   planned_name TEXT, created_at BIGINT NOT NULL, declined_at BIGINT, UNIQUE(team_id, user_id));
 CREATE INDEX IF NOT EXISTS team_invites_user ON team_invites(user_id);
+-- the supervisor's grade and note for a phase (shared=0: only that supervisor sees it)
+CREATE TABLE IF NOT EXISTS phase_reviews(
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, unit INTEGER NOT NULL,
+  supervisor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  score INTEGER CHECK(score BETWEEN 0 AND 100), note TEXT NOT NULL DEFAULT '', shared INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL,
+  PRIMARY KEY(project_id, unit, supervisor_id));
 ALTER TABLE users ALTER COLUMN created_at SET DEFAULT to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
 `);
 }

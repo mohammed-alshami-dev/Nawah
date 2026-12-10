@@ -239,7 +239,8 @@ router.post('/team/:teamId/invite-supervisor', needLogin, needCsrf, async (req, 
 // a supervisor who has joined can be removed; their comments and reviews stay
 router.post('/team/:teamId/supervisors/:userId/remove', needLogin, needCsrf, async (req, res) => {
   const team = await managedTeam(req, res); if (!team) return;
-  await db.prepare("DELETE FROM team_members WHERE team_id=? AND user_id=? AND role='supervisor'").run(team.id, Number(req.params.userId));
+  const userId = Number(req.params.userId);
+  if (Number.isInteger(userId) && (await membership(team.id, userId))?.role === 'supervisor') await db.tx((tx) => J.detach(tx, team.id, userId));
   invalidateUsers();
   res.redirect('/team');
 });

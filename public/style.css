@@ -649,3 +649,41 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 /* invitations and leaving a team */
 :root:root .invitation .member-main strong{font-size:17px}
 :root:root .narrow-page{max-width:720px;margin-inline:auto}
+
+/* manage sections */
+:root:root .mg-list,:root:root .sv-teams{list-style:none;margin:10px 0 18px;padding:0;display:grid;gap:10px}
+:root:root .mg-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--nv-line);border-radius:18px}
+:root:root .mg-row form{margin:0}
+:root:root .mg-grow{flex:1;min-width:0;align-self:center;overflow-wrap:anywhere}
+:root:root .mg-move{display:flex;gap:4px}
+:root:root .mg-arrow{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--nv-line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:17px;cursor:pointer}
+:root:root .mg-arrow:hover:not(:disabled){background:var(--nv-soft)}
+:root:root .mg-arrow:disabled{opacity:.3;cursor:default}
+:root:root .mg-edit{flex:1;min-width:0}
+:root:root .mg-edit summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;min-height:44px;cursor:pointer;list-style:none}
+:root:root .mg-edit summary::-webkit-details-marker{display:none}
+:root:root .mg-edit summary strong{overflow-wrap:anywhere}
+:root:root .mg-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+:root:root .mg-edit[open] summary{margin-bottom:8px}
+/* supervisor board */
+:root:root .sv-teams{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+:root:root .sv-team{margin:0;display:grid;gap:12px;align-content:start}
+:root:root .sv-team h3{margin:0}
+:root:root .sv-team h3 a{color:inherit}
+:root:root .sv-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}
+:root:root .sv-head p{margin:2px 0 0}
+:root:root .sv-head h2{margin:0}
+:root:root .sv-facts{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;font-size:13px}
+:root:root .sv-links{display:flex;flex-wrap:wrap;gap:10px;margin:0}
+:root:root .sv-phase .list{margin:12px 0}
+:root:root .row .t small{display:block}
+:root:root .sv-form{border-top:1px solid var(--nv-line);padding-top:12px;margin-top:14px}
+:root:root .sv-score input{max-width:140px}
+:root:root .sv-grade{padding:12px 14px;border:1px solid var(--nv-line);border-radius:18px}
+:root:root .sv-mark{font-size:20px;color:var(--nv-mint-ink)}
+:root:root .sv-note{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+:root:root .sv-links a,:root:root .sv-team h3 a{text-decoration:none}
+:root:root .sv-team h3 a:hover{text-decoration:underline}
+:root:root .pg-summary>p+.pg-tiles{margin-top:16px}
+:root:root .mg-list{margin-top:14px}
+@media (max-width:700px){:root:root .mg-row:has(.mg-edit[open]){flex-direction:column}:root:root .mg-row .mg-edit[open]{width:100%}}

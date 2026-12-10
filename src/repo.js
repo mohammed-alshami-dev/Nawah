@@ -1,5 +1,6 @@
 const { db } = require('./db');
 
+// prerequisites that were deleted are left out: they hold nobody up
 async function dependencyRowsFor(sectionIds) {
   if (!sectionIds.length) return new Map();
   const placeholders = sectionIds.map(() => '?').join(',');
@@ -8,7 +9,7 @@ async function dependencyRowsFor(sectionIds) {
     owner.name AS owner_name,prerequisite.archived
     FROM section_deps d JOIN sections prerequisite ON prerequisite.id=d.depends_on_section_id
     LEFT JOIN users owner ON owner.id=prerequisite.owner_id
-    WHERE d.section_id IN (${placeholders})
+    WHERE d.section_id IN (${placeholders}) AND prerequisite.archived=0
     ORDER BY d.section_id,CASE d.dependency_type WHEN 'mandatory' THEN 0 ELSE 1 END,prerequisite.unit,prerequisite.pos`).all(...sectionIds);
   const grouped = new Map();
   for (const row of rows) {

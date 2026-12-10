@@ -32,15 +32,16 @@ router.get('/', needLogin, async (req, res) => {
   const deletedSectionId = /^\d+$/.test(String(req.query.deleted || '')) ? Number(req.query.deleted) : 0;
   const deletedSection = deletedSectionId ? all.find((section) => section.id === deletedSectionId) : null;
   const dashboardToast = savedSection ? `<div class="save-toast dashboard-toast" role="status">${req.lang === 'en' ? `Task “${esc(text(req,savedSection.title))}” saved (Unit ${savedSection.unit}).` : `تم حفظ تغييرات المهمة «${esc(text(req,savedSection.title))}» في الوحدة ${savedSection.unit}`}</div>` : deletedSection ? `<div class="save-toast dashboard-toast" role="status">${req.lang === 'en' ? `Comment deleted from “${esc(text(req,deletedSection.title))}”.` : `تم حذف التعليق من مهمة «${esc(text(req,deletedSection.title))}»`}</div>` : '';
+  const leads = await canPlan(req.user, project.team_id);
   let html = `${dashboardToast}${req.query.welcome ? `<p class="form-success" role="status">${text(req, 'تم تسجيل الدخول بنجاح')}</p>` : ''}<section class="hero card"><div><h1>${text(req, 'أهلًا')} ${esc(userName(req, req.user))}</h1><p class="mut">${text(req, supervisor ? 'أنت مشرف هذا المشروع: تطّلع على كل الأقسام، وتعلّق عليها، وتعتمد الأقسام الجاهزة أو تطلب تعديلات.' : 'يمكن للجميع الاطلاع على كل الأقسام، ويقتصر تعديلك على الأقسام الخاصة بك، ويمكنك التعليق على أي قسم.')}</p></div>
   <div class="prog"><progress max="100" value="${pct}"></progress><b>${pct}%</b></div>
   <div class="counts">${Object.keys(STATUS).map((k) => `<span class="pill ${k}">${statusName(req, k)} · ${cnt[k]}</span>`).join('')}</div></section>
-  ${projectTabs(req, project)}<p class="mut project-name">${esc(project.team_name)} · ${esc(project.name)}${all.length ? ` · <a class="link" href="/export">${text(req, 'تصدير المشروع')}</a>` : ''}</p>
+  ${projectTabs(req, project)}<p class="mut project-name">${esc(project.team_name)} · ${esc(project.name)}${all.length ? ` · <a class="link" href="/export">${text(req, 'تصدير المشروع')}</a>` : ''}${leads ? ` · <a class="link" href="/manage">${text(req, 'إدارة الأقسام')}</a>` : ''}</p>
   <div class="tabs"><a class="${!mine && !memberView && !toReview ? 'on' : ''}" href="/">${text(req, 'كل الأقسام')}</a>${supervisor ? `<a class="${toReview ? 'on' : ''}" href="/?review=1">${text(req, 'بانتظار مراجعتك')} <small>(${cnt.review})</small></a>` : `<a class="${mine ? 'on' : ''}" href="/?mine=1">${text(req, 'أقسامي')}</a>`}${members.map((u) => `<a class="${memberView === u.id ? 'on' : ''}" href="/?member=${u.id}">${esc(userName(req, u))} <small>(${u.section_count})</small></a>`).join('')}</div>`;
   if (!all.length) {
-    const leader = (await isEmptyProject(project.id)) && (await canPlan(req.user, project.team_id));
+    const leader = leads && (await isEmptyProject(project.id));
     html += leader
-      ? `<section class="card"><h2>${text(req, 'ابنوا خطة المشروع')}</h2><p class="mut">${text(req, 'يسألك المساعد عن الفكرة، ثم يقترح المراحل والمهام والاعتماديات لتراجعها.')}</p><p><a class="btn" href="/plan">${text(req, 'ابدأ مع المساعد')}</a> <a class="link" href="/team">${text(req, 'فريقي')}</a></p></section>`
+      ? `<section class="card"><h2>${text(req, 'ابنوا خطة المشروع')}</h2><p class="mut">${text(req, 'يسألك المساعد عن الفكرة، ثم يقترح المراحل والمهام والاعتماديات لتراجعها.')}</p><p><a class="btn" href="/plan">${text(req, 'ابدأ مع المساعد')}</a> <a class="link" href="/manage#add">${text(req, 'إضافة الأقسام يدويًا')}</a> <a class="link" href="/team">${text(req, 'فريقي')}</a></p></section>`
       : `<section class="card"><h2>${text(req, 'لا توجد أقسام بعد')}</h2><p class="mut">${text(req, 'ستظهر المهام هنا بعد أن يعتمد قائد الفريق خطة المشروع.')}</p><p><a class="btn" href="/team">${text(req, 'فريقي')}</a></p></section>`;
   }
   for (const n of [1, 2, 3, 4]) {

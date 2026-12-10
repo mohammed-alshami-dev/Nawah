@@ -6,7 +6,7 @@ const { db } = require('../db');
 const { STATUS, text, statusName, userName } = require('../i18n');
 const { currentProject } = require('../projects');
 const D = require('../deadlines');
-const { esc, page, projectTabs, noProjectPage, avatar, unitLabel, dueChip } = require('../views');
+const { esc, fmt, page, projectTabs, noProjectPage, avatar, unitLabel, dueChip } = require('../views');
 
 const router = express.Router();
 const QUIET_DAYS = 7; // no activity for this long is flagged
@@ -62,11 +62,16 @@ router.get('/progress', needLogin, async (req, res) => {
     return `<li><span>${text(req, 'المرحلة')} ${n}: ${unitLabel(req, n, project.unit_names)}</span>${bar(req, counts(list).done, list.length, '')}</li>`;
   }).join('')}</ul></section>`;
 
+  // grades the supervisor chose to show the team
+  const shared = await db.prepare(`SELECT r.unit,r.score,r.note,r.updated_at,u.name FROM phase_reviews r JOIN users u ON u.id=r.supervisor_id
+    WHERE r.project_id=? AND r.shared=1 ORDER BY r.unit,r.updated_at`).all(project.id);
+  const toGrade = project.team_role !== 'supervisor' ? '' : `<section class="card"><h2>${text(req, 'تقييمك للمراحل')}</h2><p class="mut">${text(req, 'ضع درجة وملاحظة لكل مرحلة، واختر إن كان الفريق يراها.')}</p><p><a class="btn" href="/supervise/${project.id}">${text(req, 'متابعة وتقييم')}</a></p></section>`;
+  const grades = !shared.length ? '' : `<section class="card" id="grades"><h2>${text(req, 'تقييم المشرف')}</h2><ul class="pg-phases">${shared.map((r) => `<li class="sv-grade"><div class="sv-head"><strong>${text(req, 'المرحلة')} ${r.unit}: ${unitLabel(req, r.unit, project.unit_names)}</strong>${r.score === null ? '' : `<b class="sv-mark"><bdi dir="ltr">${r.score}/100</bdi></b>`}</div>${r.note ? `<p class="sv-note">${esc(r.note)}</p>` : ''}<small class="mut">${esc(userName(req, r))} · ${esc(fmt(r.updated_at, req.lang))}</small></li>`).join('')}</ul></section>`;
   const upcoming = all.filter((s) => s.due_date && s.status !== 'done').sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 6);
   const next = !upcoming.length ? '' : `<section class="card"><h2>${text(req, 'أقرب المواعيد')}</h2><div class="list">${upcoming.map((s) => `<a class="row" href="/sections/${s.id}"><div class="t"><span class="section-title">${esc(text(req, s.title))}</span></div><span class="meta">${dueChip(req, s, today)}</span></a>`).join('')}</div><p><a class="link" href="/deadlines">${text(req, 'كل المواعيد')}</a></p></section>`;
 
   const empty = all.length ? '' : `<section class="card"><p class="mut">${text(req, 'ستظهر المهام هنا بعد أن يعتمد قائد الفريق خطة المشروع.')}</p></section>`;
-  res.send(page(req, 'التقدّم', `${projectTabs(req, project, 'progress')}${summary}${empty}${all.length ? `<div class="split"><div>${members}</div><div>${phases}${next}</div></div>` : ''}`));
+  res.send(page(req, 'التقدّم', `${projectTabs(req, project, 'progress')}${summary}${empty}${all.length ? `<div class="split"><div>${members}</div><div>${toGrade}${grades}${phases}${next}</div></div>` : ''}`));
 });
 
 module.exports = router;

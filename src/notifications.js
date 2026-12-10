@@ -50,6 +50,8 @@ function notificationText(req, n) {
   if (n.type === 'member_left') return en ? `${actor} left ${team}` : `${actor} — مغادرة ${team}`;
   if (n.type === 'member_removed') return en ? `${actor} removed you from ${team}` : `${actor} — إزالتك من ${team}`;
   if (n.type === 'made_leader') return en ? `You now lead ${team}` : `أصبحت قيادة ${team} لك`;
+  if (n.type === 'section_deleted') return en ? `${actor} deleted the section “${d.title || ''}” you were responsible for` : `${actor} — حذف قسم ${q(d.title || '')} الذي كنت مسؤولًا عنه`;
+  if (n.type === 'phase_review') return en ? `${actor} (supervisor) reviewed the phase “${text(req, d.phase || '')}”` : `${actor} (المشرف) — تقييم مرحلة ${q(d.phase || '')}`;
   if (n.type === 'status') {
     if (d.to === 'doing') return en ? `${actor} started working on ${t}` : `${actor} — بدء العمل على ${t}`;
     if (d.to === 'review') return en ? `${actor} marked ${t} ready for review` : `${actor} — ${t} جاهز للمراجعة`;

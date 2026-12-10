@@ -41,7 +41,8 @@ function page(req, title, body) {
   const path = req.path || '/';
   const on = (match) => (match(path) ? ' class="on" aria-current="page"' : '');
   const links = req.user && !req.user.mustChange ? `<nav class="mainnav" aria-label="${ar ? 'التنقل الرئيسي' : 'Main navigation'}">
-      <a href="/"${on((p) => p === '/' || p.startsWith('/sections/'))}>${text(req, 'الأقسام')}</a>
+      ${req.user.supervises ? `<a href="/supervise"${on((p) => p.startsWith('/supervise'))}>${text(req, 'لوحة الإشراف')}</a>` : ''}
+      <a href="/"${on((p) => p === '/' || p === '/manage' || p.startsWith('/sections/'))}>${text(req, 'الأقسام')}</a>
       <a href="/flow"${on((p) => p === '/flow')}>${text(req, 'مسار العمل')}</a>
       <a href="/deadlines"${on((p) => p === '/deadlines')}>${text(req, 'المواعيد')}</a>
       <a href="/progress"${on((p) => p === '/progress')}>${text(req, 'التقدّم')}</a>
@@ -60,7 +61,7 @@ function page(req, title, body) {
       <hr><form method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(req.csrf)}"><button type="submit" class="menu-out">${icon('M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10')}${text(req, 'خروج')}</button></form></div></details>` : '';
   const brandName = ar ? 'نواة' : 'Nawah';
   return `<!doctype html><html lang="${lang}" dir="${ar ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(text(req, title))} — ${brandName}</title><script src="/static/theme-boot.js"></script><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="icon" href="/static/nawah-mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/static/style.css?v=42"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=24" defer></script></head><body>
+<title>${esc(text(req, title))} — ${brandName}</title><script src="/static/theme-boot.js"></script><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="icon" href="/static/nawah-mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/static/style.css?v=43"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=24" defer></script></head><body>
 <header class="topbar"><a class="brand" href="/" aria-label="${brandName}"><img class="brand-logo on-light" src="/static/nawah-mark.png" alt="" width="38" height="36"><img class="brand-logo on-dark" src="/static/nawah-mark-dark.png" alt="" width="38" height="36"><span>${brandName}</span></a>${links}<div class="tools">${searchBtn}${bell}${themeBtn}${langLink}${userMenu}</div></header><div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div><main>${body}</main></body></html>`;
 }
 // a centred card for empty lists, missing pages and errors; icon is one of the names below or "404"

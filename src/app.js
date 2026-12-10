@@ -83,7 +83,7 @@ app.get('/theme.css', async (req, res) => {
 
 // routes
 app.use(require('./routes/leads').router);
-for (const name of ['landing', 'privacy', 'auth', 'reset', 'signup', 'team', 'plan', 'admin', 'projects', 'notifications', 'attachments', 'dashboard', 'flow', 'deadlines', 'progress', 'export', 'search', 'profile', 'sections']) app.use(require('./routes/' + name));
+for (const name of ['landing', 'privacy', 'auth', 'reset', 'signup', 'team', 'plan', 'admin', 'projects', 'notifications', 'attachments', 'dashboard', 'flow', 'deadlines', 'progress', 'manage', 'supervise', 'export', 'search', 'profile', 'sections']) app.use(require('./routes/' + name));
 
 // unknown paths and unexpected errors: generic pages, details only in the server log
 const notFound = (req, res) => {

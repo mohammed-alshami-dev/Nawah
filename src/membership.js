@@ -74,6 +74,8 @@ async function detach(conn, teamId, userId) {
   await conn.prepare(`UPDATE sections SET owner_id=NULL, edit_mode='team', editor_id=NULL WHERE owner_id=? AND ${inTeam}`).run(userId, teamId);
   await conn.prepare(`UPDATE sections SET editor_id=NULL, edit_mode=CASE WHEN edit_mode='person' THEN 'owner' ELSE edit_mode END WHERE editor_id=? AND ${inTeam}`).run(userId, teamId);
   await conn.prepare(`DELETE FROM notifications WHERE user_id=? AND section_id IN (SELECT id FROM sections WHERE ${inTeam})`).run(userId, teamId);
+  // grades a supervisor kept private go with them
+  await conn.prepare('DELETE FROM phase_reviews WHERE supervisor_id=? AND shared=0 AND project_id IN (SELECT id FROM projects WHERE team_id=?)').run(userId, teamId);
   await conn.prepare('DELETE FROM team_members WHERE team_id=? AND user_id=?').run(teamId, userId);
 }
 

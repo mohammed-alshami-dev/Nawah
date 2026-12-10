@@ -29,9 +29,10 @@ router.get('/notifications', needLogin, async (req, res) => {
 
 // opening a notification marks it read and goes to the section
 router.get('/notifications/:id/open', needLogin, async (req, res) => {
-  const n = await db.prepare('SELECT id,section_id,type FROM notifications WHERE id=? AND user_id=?').get(Number(req.params.id), req.user.id);
+  const n = await db.prepare('SELECT id,section_id,type,data FROM notifications WHERE id=? AND user_id=?').get(Number(req.params.id), req.user.id);
   if (!n) return res.redirect('/notifications');
   await db.prepare('UPDATE notifications SET read_at=? WHERE id=? AND read_at IS NULL').run(new Date().toISOString(), n.id);
+  if (n.type === 'phase_review') return res.redirect(`/project/${Number(JSON.parse(n.data).project) || 0}?to=progress`);
   res.redirect(n.section_id ? `/sections/${n.section_id}${['mention', 'comment_added'].includes(n.type) ? '#comments-card' : ''}`
     : n.type === 'team_invite' ? '/invitations' : ['invite_accepted', 'invite_declined', 'member_left', 'made_leader'].includes(n.type) ? '/team' : '/notifications');
 });

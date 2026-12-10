@@ -48,7 +48,10 @@ router.post('/login', sameSite, async (req, res) => {
   if (u.must_change_password && Date.now() > Number(u.temp_expires_at || 0)) return res.redirect('/login?e=expired');
   await startSession(res, u.id);
   if (u.must_change_password) return res.redirect('/first-login');
-  res.redirect((await invitesOfUser(u.id)).length ? '/invitations' : '/?welcome=1'); // an invitation waits for an answer
+  if ((await invitesOfUser(u.id)).length) return res.redirect('/invitations'); // an invitation waits for an answer
+  // someone who only supervises starts from the board of all their teams
+  const roles = (await db.prepare('SELECT DISTINCT role FROM team_members WHERE user_id=?').all(u.id)).map((r) => r.role);
+  res.redirect(u.role !== 'admin' && roles.length === 1 && roles[0] === 'supervisor' ? '/supervise' : '/?welcome=1');
 });
 router.post('/logout', needLogin, needCsrf, async (req, res) => {
   await db.prepare('DELETE FROM sessions WHERE id=?').run(cookies(req).sid);
