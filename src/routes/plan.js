@@ -241,7 +241,8 @@ router.post('/plan/approve', needLogin, needCsrf, async (req, res) => {
     let id = null;
     if (r.email && M.mailReady()) {
       const result = await inviteOne(req, team, r.email, r.name);
-      if (result === 'invited' || result === 'member') id = (await db.prepare('SELECT id FROM users WHERE lower(email)=?').get(r.email))?.id ?? null;
+      // someone with an account joins when they accept: until then the task only carries their name
+      if (result === 'invited' || result === 'member') id = (await db.prepare('SELECT u.id FROM users u JOIN team_members tm ON tm.user_id=u.id AND tm.team_id=? WHERE lower(u.email)=?').get(team.id, r.email))?.id ?? null;
     }
     owners.push(id);
   }

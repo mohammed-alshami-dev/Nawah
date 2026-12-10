@@ -364,8 +364,12 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .narrow>h1,:root:root .auth-form>h1{text-align:center;font-size:30px;margin-bottom:4px}
 :root:root .narrow>.mut,:root:root .auth-form>.mut:not(.password-hint){text-align:center;font-size:14.5px}
 :root:root .auth-submit{min-height:52px;font-size:16px;margin-top:14px}
-:root:root .password-control input{padding-inline-end:130px}
-:root:root .password-toggle{background:var(--nv-soft);color:var(--nv-mint-ink);border-radius:999px;padding:6px 12px;font-size:12px}
+:root:root .password-control input{padding-inline-end:56px}
+:root:root .password-toggle{display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:transparent;color:var(--muted,#66728a)}
+:root:root .password-toggle:hover{background:var(--nv-soft);color:var(--nv-mint-ink)}
+:root:root .password-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:root:root .password-toggle .eye-slash{display:none}
+:root:root .password-toggle.is-shown .eye-slash{display:inline}
 :root:root .auth-switch{font-size:14px}
 :root:root .auth-switch a{color:var(--nv-mint-ink)}
 .idea-note{display:flex;align-items:center;gap:14px;margin:6px 0 12px;padding:14px 18px;border:1px solid color-mix(in srgb,var(--nv-mint) 45%,transparent);border-radius:20px;background:var(--nv-mint-soft);font-size:13px}
@@ -641,3 +645,7 @@ progress::-webkit-progress-bar{background:var(--st-todo-bg)}
 :root:root .delete-effects{margin:8px 0 14px;padding-inline-start:20px;line-height:1.8}
 :root:root .danger-btn{background:#c0392b;border-color:#c0392b;color:#fff}
 :root:root .danger-btn:hover{background:#a93226}
+
+/* invitations and leaving a team */
+:root:root .invitation .member-main strong{font-size:17px}
+:root:root .narrow-page{max-width:720px;margin-inline:auto}

@@ -67,8 +67,9 @@
       if (!input) return;
       const show = input.type === 'password';
       input.type = show ? 'text' : 'password';
-      toggle.textContent = show ? toggle.dataset.hideLabel : toggle.dataset.showLabel;
-      toggle.setAttribute('aria-label', toggle.textContent);
+      toggle.classList.toggle('is-shown', show);
+      toggle.title = show ? toggle.dataset.hideLabel : toggle.dataset.showLabel;
+      toggle.setAttribute('aria-label', toggle.title);
       input.focus();
     });
   });
@@ -280,6 +281,11 @@
     event.preventDefault();
     if (saving) return;
     pendingComment = comment?.value.trim() || '';
+    if (!queuedSave && !restoredDraft && !pendingComment && snapshot() === savedSnapshot) {
+      state.textContent = words.noChanges; // pressing "save" with nothing new is not a save
+      state.className = 'save-state';
+      return;
+    }
     if (pendingComment && (!pendingRequestId || pendingRequestComment !== pendingComment)) {
       try {
         if (crypto.randomUUID) pendingRequestId = crypto.randomUUID();

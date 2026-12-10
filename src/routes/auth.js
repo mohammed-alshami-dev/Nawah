@@ -3,7 +3,8 @@ const bcrypt = require('bcryptjs');
 const { cookies, setCookie, needLogin, needCsrf } = require('../auth');
 const { db } = require('../db');
 const { text } = require('../i18n');
-const { alertBox, field, passwordField, sameSite, startSession } = require('../accounts');
+const { alertBox, field, eyeButton, passwordField, sameSite, startSession } = require('../accounts');
+const { invitesOfUser } = require('../membership');
 const { page, csrfField } = require('../views');
 
 const router = express.Router();
@@ -46,7 +47,8 @@ router.post('/login', sameSite, async (req, res) => {
   fails.delete(key);
   if (u.must_change_password && Date.now() > Number(u.temp_expires_at || 0)) return res.redirect('/login?e=expired');
   await startSession(res, u.id);
-  res.redirect(u.must_change_password ? '/first-login' : '/?welcome=1');
+  if (u.must_change_password) return res.redirect('/first-login');
+  res.redirect((await invitesOfUser(u.id)).length ? '/invitations' : '/?welcome=1'); // an invitation waits for an answer
 });
 router.post('/logout', needLogin, needCsrf, async (req, res) => {
   await db.prepare('DELETE FROM sessions WHERE id=?').run(cookies(req).sid);
@@ -57,7 +59,7 @@ router.get('/password', needLogin, async (req, res) => {
   const newError = req.query.e === 'short' ? text(req, 'كلمة المرور الجديدة يجب أن تتكون من 8 أحرف على الأقل.') : '';
   const confirmError = req.query.e === 'match' ? text(req, 'كلمتا المرور الجديدتان غير متطابقتين.') : '';
   const success = req.query.ok ? `<p class="form-success" role="status">${text(req, 'تم تغيير كلمة السر')}</p>` : '';
-  const passField = (id, name, label, error, autocomplete, match = false) => `<label class="${error ? 'has-error' : ''}">${label}<span class="password-control"><input id="${id}" type="password" name="${name}" required ${match || name === 'old' ? '' : 'minlength="8"'} autocomplete="${autocomplete}" ${match ? 'data-match-password="new"' : ''} aria-invalid="${Boolean(error)}" aria-describedby="${id}-error"><button class="password-toggle" type="button" data-password-toggle="${id}" data-show-label="${text(req, 'أظهر كلمة المرور')}" data-hide-label="${text(req, 'أخفِ كلمة المرور')}" aria-label="${text(req, 'أظهر كلمة المرور')}">${text(req, 'أظهر كلمة المرور')}</button></span><span class="field-error" id="${id}-error" role="alert">${error}</span></label>`;
+  const passField = (id, name, label, error, autocomplete, match = false) => `<label class="${error ? 'has-error' : ''}">${label}<span class="password-control"><input id="${id}" type="password" name="${name}" required ${match || name === 'old' ? '' : 'minlength="8"'} autocomplete="${autocomplete}" ${match ? 'data-match-password="new"' : ''} aria-invalid="${Boolean(error)}" aria-describedby="${id}-error">${eyeButton(req, id)}</span><span class="field-error" id="${id}-error" role="alert">${error}</span></label>`;
   res.send(page(req, 'كلمة السر', `<form class="card narrow auth-form" method="post" action="/password" data-loading-label="${text(req, 'جارٍ حفظ كلمة المرور...')}"><h1>${text(req, 'تغيير كلمة السر')}</h1>${success}${csrfField(req)}
   ${passField('current-password', 'old', text(req, 'الحالية'), currentError, 'current-password')}
   ${passField('new-password', 'new', text(req, 'الجديدة'), newError, 'new-password')}

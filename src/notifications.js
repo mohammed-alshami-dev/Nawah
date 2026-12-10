@@ -40,6 +40,16 @@ function notificationText(req, n) {
   const title = n.section_title ? text(req, n.section_title) : '';
   let d = {}; try { d = JSON.parse(n.data || '{}'); } catch { /* ignore */ }
   const t = en ? `“${title}”` : q(title);
+  const team = en ? `“${d.team || ''}”` : q(d.team || '');
+  if (n.type === 'team_invite') {
+    if (d.role === 'supervisor') return en ? `${actor} invited you to supervise the team ${team}` : `${actor} — دعوة للإشراف على فريق ${team}`;
+    return en ? `${actor} invited you to join the team ${team}` : `${actor} — دعوة للانضمام إلى فريق ${team}`;
+  }
+  if (n.type === 'invite_accepted') return en ? `${actor} joined ${team}` : `${actor} — قبول الدعوة والانضمام إلى ${team}`;
+  if (n.type === 'invite_declined') return en ? `${actor} declined the invitation to ${team}` : `${actor} — رفض الدعوة إلى ${team}`;
+  if (n.type === 'member_left') return en ? `${actor} left ${team}` : `${actor} — مغادرة ${team}`;
+  if (n.type === 'member_removed') return en ? `${actor} removed you from ${team}` : `${actor} — إزالتك من ${team}`;
+  if (n.type === 'made_leader') return en ? `You now lead ${team}` : `أصبحت قيادة ${team} لك`;
   if (n.type === 'status') {
     if (d.to === 'doing') return en ? `${actor} started working on ${t}` : `${actor} — بدء العمل على ${t}`;
     if (d.to === 'review') return en ? `${actor} marked ${t} ready for review` : `${actor} — ${t} جاهز للمراجعة`;

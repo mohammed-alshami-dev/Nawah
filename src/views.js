@@ -60,7 +60,7 @@ function page(req, title, body) {
       <hr><form method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(req.csrf)}"><button type="submit" class="menu-out">${icon('M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10')}${text(req, 'خروج')}</button></form></div></details>` : '';
   const brandName = ar ? 'نواة' : 'Nawah';
   return `<!doctype html><html lang="${lang}" dir="${ar ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(text(req, title))} — ${brandName}</title><script src="/static/theme-boot.js"></script><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="icon" href="/static/nawah-mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/static/style.css?v=41"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=23" defer></script></head><body>
+<title>${esc(text(req, title))} — ${brandName}</title><script src="/static/theme-boot.js"></script><link rel="icon" href="/static/nawah-mark.png" type="image/png"><link rel="icon" href="/static/nawah-mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/static/style.css?v=42"><link rel="stylesheet" href="/theme.css"><script src="/static/app.js?v=24" defer></script></head><body>
 <header class="topbar"><a class="brand" href="/" aria-label="${brandName}"><img class="brand-logo on-light" src="/static/nawah-mark.png" alt="" width="38" height="36"><img class="brand-logo on-dark" src="/static/nawah-mark-dark.png" alt="" width="38" height="36"><span>${brandName}</span></a>${links}<div class="tools">${searchBtn}${bell}${themeBtn}${langLink}${userMenu}</div></header><div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div><main>${body}</main></body></html>`;
 }
 // a centred card for empty lists, missing pages and errors; icon is one of the names below or "404"
@@ -109,6 +109,6 @@ const unitLabel = (req, n, unitNames) => {
 // project switcher (only when the person can see more than one project)
 const projectTabs = (req, info, to = '') => info.all.length > 1
   ? `<div class="tabs project-tabs" aria-label="${req.lang === 'en' ? 'Projects' : 'المشاريع'}">${info.all.map((p) => `<a class="${p.id === info.id ? 'on' : ''}" href="/project/${p.id}${to ? '?to=' + to : ''}">${esc(p.name)}</a>`).join('')}</div>` : '';
-const noProjectPage = (req) => page(req, 'الأقسام', `<section class="card"><h1>${text(req, 'لا يوجد مشروع بعد')}</h1><p class="mut">${text(req, 'لست عضوًا في أي فريق. اطلب من المدير إضافتك إلى فريق.')}</p></section>`);
+const noProjectPage = (req) => page(req, 'الأقسام', `<section class="card"><h1>${text(req, 'لا يوجد مشروع بعد')}</h1><p class="mut">${text(req, 'لست عضوًا في أي فريق. اطلب من قائد فريقك أن يدعوك ببريدك المسجّل هنا.')}</p><p><a class="btn" href="/invitations">${text(req, 'الدعوات')}</a></p></section>`);
 
 module.exports = { dueChip, reviewBadge, emptyState, avatar, unitLabel, projectTabs, noProjectPage, esc, nowIso, fmt, chip, pill, page, csrfField, contrastText, dependencyPresentation, dependencyNoteMarkup };

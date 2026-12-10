@@ -21,7 +21,8 @@ const normalizeEmail = (raw) => {
 // names end up inside emails sent to other people: no control characters and no links
 const cleanLabel = (raw, max = 80) => {
   const value = String(raw || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
-  return /:\/\/|www\./i.test(value) ? '' : value;
+  // an email program turns "example.com" into a link too (names such as ASP.NET and Node.js stay allowed)
+  return /:\/\/|www\.|[\p{L}\p{N}-]\.(com|org|info|xyz|top|link|site|online|shop|store|click|live|ly|tk|ru|cn)(?![\p{L}\p{N}])/iu.test(value) ? '' : value;
 };
 const passwordProblem = (password, confirm) => {
   if (password.length < MIN_PASSWORD || Buffer.byteLength(password) > MAX_PASSWORD) return 'short';
@@ -66,13 +67,17 @@ async function startSession(res, userId) {
 // ---------- form pieces ----------
 const alertBox = (req, message) => message ? `<p class="form-alert" role="alert">${text(req, message)}</p>` : '';
 const field = (req, label, attrs) => `<label>${text(req, label)}<input ${attrs}><span class="field-error" role="alert"></span></label>`;
-function passwordField(req, id, name, label, { autocomplete = 'new-password', minlength = true, match = false } = {}) {
+// the eye that shows or hides a password (app.js switches it; the label is for screen readers and the tooltip)
+function eyeButton(req, id) {
   const show = text(req, 'أظهر كلمة المرور');
-  return `<label>${text(req, label)}<span class="password-control"><input id="${id}" type="password" name="${name}" required maxlength="${MAX_PASSWORD}"${minlength ? ` minlength="${MIN_PASSWORD}"` : ''} autocomplete="${autocomplete}"${match ? ' data-match-password="new"' : ''}><button class="password-toggle" type="button" data-password-toggle="${id}" data-show-label="${show}" data-hide-label="${text(req, 'أخفِ كلمة المرور')}" aria-label="${show}">${show}</button></span><span class="field-error" role="alert"></span></label>`;
+  return `<button class="password-toggle" type="button" data-password-toggle="${id}" data-show-label="${show}" data-hide-label="${text(req, 'أخفِ كلمة المرور')}" aria-label="${show}" title="${show}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg></button>`;
+}
+function passwordField(req, id, name, label, { autocomplete = 'new-password', minlength = true, match = false } = {}) {
+  return `<label>${text(req, label)}<span class="password-control"><input id="${id}" type="password" name="${name}" required maxlength="${MAX_PASSWORD}"${minlength ? ` minlength="${MIN_PASSWORD}"` : ''} autocomplete="${autocomplete}"${match ? ' data-match-password="new"' : ''}>${eyeButton(req, id)}</span><span class="field-error" role="alert"></span></label>`;
 }
 const specialtySelect = (req, selected = '') => `<label>${text(req, 'تخصصك')}<select name="specialty" required><option value="">${text(req, 'اختر تخصصك')}</option>${Object.entries(SPECIALTIES).map(([key, label]) => `<option value="${key}"${key === selected ? ' selected' : ''}>${esc(text(req, label))}</option>`).join('')}</select><span class="field-error" role="alert"></span></label>`;
 
 module.exports = {
   SPECIALTIES, TEMP_PASSWORD_DAYS, maxTeamSize, normalizeEmail, cleanLabel, passwordProblem, sha256, newCode, tempPassword,
-  newUsername, allow, hits, sameSite, startSession, alertBox, field, passwordField, specialtySelect,
+  newUsername, allow, hits, sameSite, startSession, alertBox, field, eyeButton, passwordField, specialtySelect,
 };

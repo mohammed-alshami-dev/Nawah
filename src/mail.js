@@ -54,13 +54,14 @@ const existsMail = (to) => ({ to, subject: 'لديك حساب في نواة',
   text: `طُلب إنشاء حساب بهذا البريد، لكن لديك حساب بالفعل. سجّل الدخول من هنا:\n${appUrl()}/login\nإذا لم تكن أنت من طلب ذلك فتجاهل هذه الرسالة.\n\n---\nSomeone tried to sign up with this address, but you already have an account. Sign in: ${appUrl()}/login` });
 const inviteMail = (to, inviter, team, password, days) => ({ to, subject: 'دعوة للانضمام إلى فريقك في نواة',
   text: `دعوة من ${inviter} للانضمام إلى فريق «${team}» في نواة.\n\nرابط الدخول: ${appUrl()}/login\nالبريد: ${to}\nكلمة المرور المؤقتة: ${password}\n\nستُطلب منك كلمة مرور جديدة عند أول دخول. الكلمة المؤقتة صالحة لمدة ${days} أيام.\nلا تشارك هذه الرسالة مع أحد.\n\n---\n${inviter} invited you to the team "${team}" on Nawah.\nSign in: ${appUrl()}/login\nEmail: ${to}\nTemporary password: ${password}\nYou must choose a new password on first sign-in. The temporary password expires in ${days} days.` });
-const addedMail = (to, inviter, team) => ({ to, subject: 'أُضيف حسابك إلى فريق في نواة',
-  text: `أُضيف حسابك إلى فريق «${team}» بدعوة من ${inviter}. ادخل بحسابك المعتاد:\n${appUrl()}/login\n\n---\n${inviter} added your account to the team "${team}". Sign in as usual: ${appUrl()}/login` });
+// the person already has an account: they choose whether to join
+const joinMail = (to, inviter, team) => ({ to, subject: 'دعوة للانضمام إلى فريق في نواة',
+  text: `يدعوك ${inviter} للانضمام إلى فريق «${team}» في نواة.\n\nادخل بحسابك المعتاد، ثم اقبل الدعوة أو ارفضها:\n${appUrl()}/invitations\n\nلن تنضم إلى الفريق قبل أن تقبل. إذا لم تكن تعرف المرسل فتجاهل هذه الرسالة.\n\n---\n${inviter} invited you to the team "${team}" on Nawah.\nSign in as usual, then accept or decline: ${appUrl()}/invitations\nYou join only if you accept. If you do not know the sender, ignore this message.` });
 
 const supervisorInviteMail = (to, inviter, team, password, days) => ({ to, subject: 'دعوة للإشراف على مشروع تخرج في نواة',
   text: `دعاك ${inviter} للإشراف على مشروع فريق «${team}» في نواة.\nكمشرف تطّلع على كل أقسام المشروع وملفاته، وتعلّق عليها، وتعتمد الأقسام أو تطلب تعديلات، دون أن تعدّل شيئًا.\n\nرابط الدخول: ${appUrl()}/login\nالبريد: ${to}\nكلمة المرور المؤقتة: ${password}\n\nستُطلب منك كلمة مرور جديدة عند أول دخول. الكلمة المؤقتة صالحة لمدة ${days} أيام.\nلا تشارك هذه الرسالة مع أحد.\n\n---\n${inviter} invited you to supervise the project of the team "${team}" on Nawah. You can read every section and file, comment, and approve sections or ask for changes, without editing anything.\nSign in: ${appUrl()}/login\nEmail: ${to}\nTemporary password: ${password}\nYou must choose a new password on first sign-in. The temporary password expires in ${days} days.` });
-const supervisorAddedMail = (to, inviter, team) => ({ to, subject: 'أُضفت مشرفًا على مشروع في نواة',
-  text: `أضافك ${inviter} مشرفًا على مشروع فريق «${team}». ادخل بحسابك المعتاد، وستجد المشروع في أعلى صفحة الأقسام:\n${appUrl()}/login\n\n---\n${inviter} added you as the supervisor of the team "${team}". Sign in as usual: ${appUrl()}/login` });
+const supervisorJoinMail = (to, inviter, team) => ({ to, subject: 'دعوة للإشراف على مشروع تخرج في نواة',
+  text: `يدعوك ${inviter} للإشراف على مشروع فريق «${team}» في نواة.\n\nادخل بحسابك المعتاد، ثم اقبل الدعوة أو ارفضها:\n${appUrl()}/invitations\n\n---\n${inviter} invited you to supervise the project of the team "${team}" on Nawah.\nSign in as usual, then accept or decline: ${appUrl()}/invitations` });
 
 // one email a day per person, listing every task that is due soon, due today or late
 const dueMail = (to, name, items, dayAr, dayEn) => {
@@ -77,4 +78,4 @@ const mentionMail = (to, name, actor, section, project, body, sectionId) => {
     text: `أهلًا ${name}\n\nأشار إليك ${actor} في تعليق على قسم «${section}» (${project}):\n\n«${excerpt}»\n\nللرد: ${appUrl()}/sections/${sectionId}#comments-card\n\n---\n${actor} mentioned you in a comment on "${section}" (${project}):\n"${excerpt}"\nReply: ${appUrl()}/sections/${sectionId}#comments-card` };
 };
 
-module.exports = { resetMail, mentionMail, dueMail, mailReady, appUrl, sendMail, codeMail, existsMail, inviteMail, addedMail, supervisorInviteMail, supervisorAddedMail };
+module.exports = { resetMail, mentionMail, dueMail, mailReady, appUrl, sendMail, codeMail, existsMail, inviteMail, joinMail, supervisorInviteMail, supervisorJoinMail };

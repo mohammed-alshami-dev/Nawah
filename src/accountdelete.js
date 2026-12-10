@@ -4,6 +4,7 @@
 const { db } = require('./db');
 const { deletePhoto } = require('./photos');
 const { invalidateUsers } = require('./repo');
+const { detach } = require('./membership');
 
 const DELETED_NAME = 'حساب محذوف';
 
@@ -37,8 +38,9 @@ async function deleteAccount(userId) {
         await tx.prepare("UPDATE team_members SET role='leader' WHERE team_id=? AND user_id=?").run(t.id, t.newLeader.id);
       }
     }
-    await tx.prepare('DELETE FROM team_members WHERE user_id=?').run(userId);
-    await tx.prepare('UPDATE sections SET owner_id=NULL WHERE owner_id=?').run(userId); // their tasks become unassigned
+    for (const t of await tx.prepare('SELECT team_id FROM team_members WHERE user_id=?').all(userId)) await detach(tx, t.team_id, userId); // their tasks go back to the team
+    await tx.prepare('DELETE FROM team_invites WHERE user_id=?').run(userId);
+    await tx.prepare('UPDATE sections SET owner_id=NULL WHERE owner_id=?').run(userId); // anything left from teams they were no longer in
     await tx.prepare('UPDATE sections SET editor_id=NULL WHERE editor_id=?').run(userId);
     for (const table of ['sessions', 'password_resets', 'notifications', 'reminder_log']) await tx.prepare(`DELETE FROM ${table} WHERE user_id=?`).run(userId);
     if (user.email) await tx.prepare('DELETE FROM pending_signups WHERE lower(email)=?').run(String(user.email).toLowerCase());

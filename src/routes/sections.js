@@ -99,9 +99,9 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   // ---- files and links (separate forms, outside the main section form) ----
   const attachments = await db.prepare('SELECT id,kind,name,url,mime,size,user_id,created_at FROM attachments WHERE section_id=? ORDER BY id').all(s.id);
   const attMessages = { ok: ['ok', 'تمت الإضافة.'], deleted: ['ok', 'تم الحذف.'], type: ['err', 'نوع الملف غير مسموح أو محتواه لا يطابق امتداده.'], size: ['err', 'الملف أكبر من الحد المسموح.'],
-    readonly: ['err', 'المشرف يطّلع على الملفات ولا يضيفها.'], limit: ['err', 'وصلت لأقصى عدد مرفقات لهذا القسم.'], full: ['err', 'مساحة التخزين ممتلئة. تواصل مع المدير.'], link: ['err', 'الرابط غير صالح. استخدم رابط http أو https.'], invalid: ['err', 'تعذّر رفع الملف.'], denied: ['err', 'لا تملك صلاحية حذف هذا المرفق.'] };
+    readonly: ['err', 'المشرف يطّلع على الملفات ولا يضيفها.'], limit: ['err', 'وصلت لأقصى عدد مرفقات لهذا القسم.'], full: ['err', 'مساحة التخزين ممتلئة. تواصل مع المدير.'], team: ['err', 'امتلأت مساحة فريقك. احذف ملفات لا تحتاجها، أو ارفع الملف على Google Drive وأضف رابطه.'], link: ['err', 'الرابط غير صالح. استخدم رابط http أو https.'], invalid: ['err', 'تعذّر رفع الملف.'], denied: ['err', 'لا تملك صلاحية حذف هذا المرفق.'] };
   const att = attMessages[req.query.att];
-  const maxMb = Math.round(A.MAX_FILE_BYTES / 1048576);
+  const maxMb = Math.round(A.MAX_FILE_BYTES / 1048576), used = s.viewerIsSupervisor ? 0 : await A.teamBytes(s.project_id);
   h += `</form></div><div class="sec-side">${modeCard}`;
   // the team leader decides who owns each task (members only); "planned for" shows who it was meant for
   const projectRow = await db.prepare('SELECT team_id FROM projects WHERE id=?').get(s.project_id);
@@ -134,8 +134,8 @@ router.get('/sections/:id', needLogin, async (req, res) => {
   }).join('') || `<li class="mut">${text(req, 'لا توجد ملفات أو روابط.')}</li>`}</ul>
   ${s.viewerIsSupervisor ? '' : `<div class="att-forms">
     <form method="post" action="/sections/${s.id}/attachments" enctype="multipart/form-data" class="att-form">${csrfField(req)}
-      <label>${text(req, 'رفع ملف (Word أو PDF أو صورة…)')}<input type="file" name="file" accept="${A.ACCEPT}" required></label>
-      <p class="mut att-hint">${text(req, 'الحد الأقصى')} ${maxMb} MB</p><button class="btn ghost" type="submit">${text(req, 'رفع')}</button></form>
+      <label>${text(req, 'رفع ملف (PDF أو Word أو صورة أو ZIP أو drawio…)')}<input type="file" name="file" accept="${A.ACCEPT}" required></label>
+      <p class="mut att-hint">${text(req, 'الحد الأقصى')} ${maxMb} MB · ${text(req, 'مساحة الفريق:')} <bdi dir="ltr">${used ? A.prettySize(used) : '0'} / ${Math.round(A.MAX_TEAM_BYTES / 1048576)} MB</bdi></p><button class="btn ghost" type="submit">${text(req, 'رفع')}</button></form>
     <form method="post" action="/sections/${s.id}/links" class="att-form">${csrfField(req)}
       <label>${text(req, 'رابط لملف')}<input type="url" name="url" maxlength="500" placeholder="https://" required></label>
       <label>${text(req, 'عنوان (اختياري)')}<input name="title" maxlength="120"></label><button class="btn ghost" type="submit">${text(req, 'إضافة الرابط')}</button></form>
@@ -178,7 +178,8 @@ router.post('/sections/:id/save', needLogin, needCsrf, async (req, res) => {
     sets.push('status=?');
     values.push(req.body.status);
   }
-  if (!sets.length) return res.redirect(`/sections/${s.id}`);
+  const same = (s.content || '') === String(req.body.content ?? s.content ?? '').slice(0, 50000) && (!STATUS[req.body.status] || req.body.status === s.status);
+  if (!sets.length || same) return res.redirect(`/sections/${s.id}`); // nothing new: no new "last edited", no "saved"
 
   sets.push('updated_at=?', 'updated_by=?');
   values.push(nowIso(), req.user.id, s.id);
@@ -195,6 +196,10 @@ router.post('/sections/:id/save-all', needLogin, needCsrf, async (req, res) => {
   const s = await loadSection(req, res); if (!s) return;
   if (!canEdit(req.user, s) && Object.prototype.hasOwnProperty.call(req.body, 'content')) return res.status(403).json({ error: req.lang === 'en' ? 'You are not allowed to edit this section.' : 'لا تملك صلاحية تعديل المحتوى.' });
   if (!canManage(req.user, s) && Object.prototype.hasOwnProperty.call(req.body, 'mode')) return res.status(403).json({ error: req.lang === 'en' ? 'You are not allowed to change section permissions.' : 'لا تملك صلاحية تغيير صلاحيات القسم.' });
+  if (Object.prototype.hasOwnProperty.call(req.body, 'status')) {
+    if (!STATUS[req.body.status]) return res.status(400).json({ error: req.lang === 'en' ? 'This status does not exist.' : 'هذه الحالة غير موجودة.' });
+    if (!canEdit(req.user, s) && req.body.status !== s.status) return res.status(403).json({ error: req.lang === 'en' ? 'You are not allowed to change the status of this section.' : 'لا تملك صلاحية تغيير حالة هذا القسم.' });
+  }
   const contentChanged = Object.prototype.hasOwnProperty.call(req.body, 'content')
     && String(req.body.content || '').slice(0, 50000) !== sectionText(s, req.lang);
   const contentPair = contentChanged ? await bilingualText(req.body.content) : null;
@@ -217,7 +222,7 @@ router.post('/sections/:id/save-all', needLogin, needCsrf, async (req, res) => {
     const st = STATUS[req.body.status] ? req.body.status : s.status;
     if (st !== s.status) await tx.prepare('UPDATE sections SET status=?, updated_at=?, updated_by=? WHERE id=?').run(st, nowIso(), req.user.id, s.id);
     newStatus = st;
-  } else if (Object.prototype.hasOwnProperty.call(req.body, 'status') && STATUS[req.body.status] && canEdit(req.user, s)) {
+  } else if (Object.prototype.hasOwnProperty.call(req.body, 'status') && STATUS[req.body.status] && req.body.status !== s.status && canEdit(req.user, s)) {
     await tx.prepare('UPDATE sections SET status=?, updated_at=?, updated_by=? WHERE id=?')
       .run(req.body.status, nowIso(), req.user.id, s.id);
     newStatus = req.body.status;

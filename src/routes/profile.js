@@ -11,7 +11,7 @@ const { db } = require('../db');
 const { STATUS, text, statusName, userName } = require('../i18n');
 const { isAdmin } = require('../permissions');
 const { invalidateUsers } = require('../repo');
-const { SPECIALTIES } = require('../accounts');
+const { SPECIALTIES, cleanLabel, eyeButton } = require('../accounts');
 const D = require('../deadlines');
 const { esc, page, avatar, csrfField, pill, dueChip, fmt, unitLabel } = require('../views');
 
@@ -83,7 +83,7 @@ const loadUser = (id) => db.prepare('SELECT id,username,name,email,specialty,bio
 
 router.get('/profile', needLogin, async (req, res) => {
   const u = await loadUser(req.user.id);
-  const msg = { ok: ['form-success', 'تم حفظ ملفك الشخصي.'], name: ['form-alert', 'اكتب اسمًا من حرفين إلى 60 حرفًا.'], link: ['form-alert', 'الرابط غير صالح. استخدم رابطًا يبدأ بـ https://'] }[req.query.m];
+  const msg = { ok: ['form-success', 'تم حفظ ملفك الشخصي.'], name: ['form-alert', 'اكتب اسمًا من حرفين إلى 60 حرفًا، بدون روابط.'], link: ['form-alert', 'الرابط غير صالح. استخدم رابطًا يبدأ بـ https://'] }[req.query.m];
   const isSupervisorSomewhere = Boolean(await db.prepare("SELECT 1 AS ok FROM team_members WHERE user_id=? AND role='supervisor'").get(u.id));
   const pmsg = { ok: ['form-success', 'تم تحديث صورتك.'], removed: ['form-success', 'تمت إزالة صورتك.'], bad: ['form-alert', 'الصورة غير صالحة. استخدم JPG أو PNG أو WebP بحجم أقل من 1 MB.'] }[req.query.photo];
   const form = `<section class="card" id="edit"><h2>${text(req, 'تعديل ملفي')}</h2>${msg ? `<p class="${msg[0]}" role="status">${text(req, msg[1])}</p>` : ''}
@@ -95,7 +95,7 @@ router.get('/profile', needLogin, async (req, res) => {
       <p class="mut">${text(req, 'البريد الإلكتروني')}: <bdi dir="ltr">${esc(u.email || '—')}</bdi></p>
       <button class="btn" type="submit">${text(req, 'حفظ')}</button></form></section>`;
   const pw = { ok: ['form-success', 'تم تغيير كلمة السر. خرجت أجهزتك الأخرى من الحساب.'], old: ['form-alert', 'كلمة المرور الحالية غير صحيحة.'], short: ['form-alert', 'كلمة المرور الجديدة يجب أن تتكون من 8 أحرف على الأقل.'], match: ['form-alert', 'كلمتا المرور الجديدتان غير متطابقتين.'] }[req.query.pw];
-  const passField = (id, field, label, autocomplete, extra = '') => `<label>${text(req, label)}<span class="password-control"><input id="${id}" type="password" name="${field}" required autocomplete="${autocomplete}" ${extra}><button class="password-toggle" type="button" data-password-toggle="${id}" data-show-label="${text(req, 'أظهر كلمة المرور')}" data-hide-label="${text(req, 'أخفِ كلمة المرور')}" aria-label="${text(req, 'أظهر كلمة المرور')}">${text(req, 'أظهر كلمة المرور')}</button></span></label>`;
+  const passField = (id, field, label, autocomplete, extra = '') => `<label>${text(req, label)}<span class="password-control"><input id="${id}" type="password" name="${field}" required autocomplete="${autocomplete}" ${extra}>${eyeButton(req, id)}</span></label>`;
   const passwordCard = `<section class="card" id="password"><h2>${text(req, 'تغيير كلمة السر')}</h2>${pw ? `<p class="${pw[0]}" role="status">${text(req, pw[1])}</p>` : ''}
     <form method="post" action="/password" class="profile-form">${csrfField(req)}<input type="hidden" name="from" value="profile">
       ${passField('pw-old', 'old', 'الحالية', 'current-password')}${passField('pw-new', 'new', 'الجديدة', 'new-password', 'minlength="8"')}${passField('pw-confirm', 'confirm', 'تأكيد كلمة المرور الجديدة', 'new-password', 'data-match-password="new"')}
@@ -104,8 +104,9 @@ router.get('/profile', needLogin, async (req, res) => {
 });
 
 router.post('/profile', needLogin, needCsrf, async (req, res) => {
-  const name = String(req.body.name || '').replace(/\s+/g, ' ').trim();
-  if (name.length < 2 || name.length > 60) return res.redirect('/profile?m=name#edit');
+  const typedName = String(req.body.name || '').replace(/\s+/g, ' ').trim();
+  const name = cleanLabel(typedName); // the name goes into emails sent to teammates: no links
+  if (name.length < 2 || typedName.length > 60) return res.redirect('/profile?m=name#edit');
   const link = cleanLink(req.body.link);
   if (link === null) return res.redirect('/profile?m=link#edit');
   const bio = String(req.body.bio || '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_BIO);
@@ -138,7 +139,7 @@ async function deleteCard(req, u) {
     <p class="mut">${text(req, 'يُحذف اسمك وبريدك وصورتك ونبذتك، وتخرج من كل أجهزتك. لا يمكن التراجع عن ذلك.')}</p>
     ${effects ? `<ul class="delete-effects">${effects}</ul>` : ''}${e ? `<p class="form-alert" role="alert">${text(req, e)}</p>` : ''}
     <form method="post" action="/profile/delete" class="profile-form" data-confirm="${text(req, 'حذف حسابك نهائيًا؟ لا يمكن التراجع عن ذلك.')}">${csrfField(req)}
-      <label>${text(req, 'كلمة السر الحالية')}<input type="password" name="password" required autocomplete="current-password"></label>
+      <label>${text(req, 'كلمة السر الحالية')}<span class="password-control"><input id="pw-delete" type="password" name="password" required autocomplete="current-password">${eyeButton(req, 'pw-delete')}</span></label>
       <label class="r"><input type="checkbox" name="confirm" value="1" required> ${text(req, 'أفهم أن الحذف نهائي')}</label>
       <button class="btn danger-btn" type="submit">${text(req, 'حذف حسابي نهائيًا')}</button></form></section>`;
 }

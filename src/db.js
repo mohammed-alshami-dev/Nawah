@@ -159,6 +159,13 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS link TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TEXT;
 CREATE TABLE IF NOT EXISTS user_photos(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   mime TEXT NOT NULL, data BYTEA NOT NULL, updated_at BIGINT NOT NULL);
+-- an invitation to someone who already has an account: they join only when they accept it (see membership.js)
+CREATE TABLE IF NOT EXISTS team_invites(id SERIAL PRIMARY KEY,
+  team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL DEFAULT 'member', invited_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  planned_name TEXT, created_at BIGINT NOT NULL, declined_at BIGINT, UNIQUE(team_id, user_id));
+CREATE INDEX IF NOT EXISTS team_invites_user ON team_invites(user_id);
 ALTER TABLE users ALTER COLUMN created_at SET DEFAULT to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
 `);
 }

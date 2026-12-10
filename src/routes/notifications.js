@@ -32,7 +32,8 @@ router.get('/notifications/:id/open', needLogin, async (req, res) => {
   const n = await db.prepare('SELECT id,section_id,type FROM notifications WHERE id=? AND user_id=?').get(Number(req.params.id), req.user.id);
   if (!n) return res.redirect('/notifications');
   await db.prepare('UPDATE notifications SET read_at=? WHERE id=? AND read_at IS NULL').run(new Date().toISOString(), n.id);
-  res.redirect(n.section_id ? `/sections/${n.section_id}${['mention', 'comment_added'].includes(n.type) ? '#comments-card' : ''}` : '/notifications');
+  res.redirect(n.section_id ? `/sections/${n.section_id}${['mention', 'comment_added'].includes(n.type) ? '#comments-card' : ''}`
+    : n.type === 'team_invite' ? '/invitations' : ['invite_accepted', 'invite_declined', 'member_left', 'made_leader'].includes(n.type) ? '/team' : '/notifications');
 });
 router.post('/notifications/read-all', needLogin, needCsrf, async (req, res) => {
   await db.prepare('UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL').run(new Date().toISOString(), req.user.id);

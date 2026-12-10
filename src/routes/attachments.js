@@ -21,10 +21,11 @@ async function visibleSection(req, res) {
   if (await isSupervisor(req.user, s.project_id)) { back(res, s.id, 'readonly'); return null; }
   return s;
 }
-// a section may hold few attachments and the whole database a bounded amount of file data
-async function roomFor(sectionId, bytes) {
+// a section may hold few attachments, and each team and the whole database a bounded amount of file data
+async function roomFor(sectionId, projectId, bytes) {
   const n = (await db.prepare('SELECT COUNT(*) n FROM attachments WHERE section_id=?').get(sectionId)).n;
   if (n >= A.MAX_PER_SECTION) return 'limit';
+  if (bytes && await A.teamBytes(projectId) + bytes > A.MAX_TEAM_BYTES) return 'team';
   const total = Number((await db.prepare('SELECT COALESCE(SUM(size),0) t FROM attachments').get()).t);
   return total + bytes > A.MAX_TOTAL_BYTES ? 'full' : null;
 }
@@ -40,7 +41,7 @@ router.post('/sections/:id/attachments', needLogin, (req, res, next) => upload.s
   const name = A.cleanName(f.originalname), ext = A.extOf(name);
   if (!A.TYPES[ext]) return back(res, s.id, 'type');
   if (!A.contentMatches(ext, f.buffer)) return back(res, s.id, 'type');
-  const full = await roomFor(s.id, f.size);
+  const full = await roomFor(s.id, s.project_id, f.size);
   if (full) return back(res, s.id, full);
   await db.tx(async (tx) => {
     await tx.prepare('INSERT INTO attachments(section_id,user_id,kind,name,mime,size,data,created_at) VALUES(?,?,?,?,?,?,?,?)')
@@ -55,7 +56,7 @@ router.post('/sections/:id/links', needLogin, needCsrf, async (req, res) => {
   const s = await visibleSection(req, res); if (!s) return;
   const u = A.parseLink(req.body.url);
   if (!u) return back(res, s.id, 'link');
-  const full = await roomFor(s.id, 0);
+  const full = await roomFor(s.id, s.project_id, 0);
   if (full === 'limit') return back(res, s.id, 'limit');
   const name = String(req.body.title || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120) || u.hostname;
   await db.tx(async (tx) => {

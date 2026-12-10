@@ -26,6 +26,16 @@ async function takenMail(email) {
   const resent = await reinviteOnSignup(email);
   return resent === null ? M.sendMail(M.existsMail(email)) : resent;
 }
+// What was typed in a form that was sent back with an error, so nobody types it again. Kept here for 15 minutes
+// (never in the address bar or a cookie), and never the password.
+const typed = new Map();
+function keepTyped(key, values) {
+  const now = Date.now();
+  if (typed.size > 500) for (const [k, v] of typed) if (now > v.until) typed.delete(k);
+  if (typed.size > 5000) typed.clear();
+  typed.set(key, { values: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, String(v ?? '').slice(0, 254)])), until: now + 15 * 60e3 });
+}
+const typedFor = (key) => { const t = typed.get(key); return t && Date.now() < t.until ? t.values : {}; };
 const card = (req, title, intro, inner) => page(req, title, `<div class="card narrow">${brand}<h1>${text(req, title)}</h1><p class="mut">${text(req, intro)}</p>${inner}</div>`);
 
 // ---------- 1. sign-up form ----------
@@ -43,12 +53,13 @@ router.get('/register', async (req, res) => {
   const lead = await leadFor(req);
   if (!lead) return needIdea(req, res);
   if (!M.mailReady()) return res.status(503).send(card(req, 'إنشاء حساب', 'التسجيل غير متاح حاليًا.', `<p><a class="link" href="/login">${text(req, 'تسجيل الدخول')}</a></p>`));
-  res.set('Cache-Control', 'no-store').send(card(req, 'إنشاء حساب', 'تنشئ حسابك وفريقك، ثم تدعو زملاءك.', `${A.alertBox(req, REGISTER_ERRORS[req.query.e])}
+  const was = typedFor('lead:' + lead.id);
+  res.set('Cache-Control', 'no-store').send(card(req, 'إنشاء حساب', 'تنشئ حسابك وفريقك، ثم تدعو زملاءك.', `${A.alertBox(req, REGISTER_ERRORS[req.query.e])}${req.query.e && was.email ? `<p class="mut">${text(req, 'احتفظنا بما كتبته. أعد كتابة كلمة السر فقط.')}</p>` : ''}
   <form class="auth-form" method="post" action="/register" data-loading-label="${text(req, 'جارٍ إرسال رمز التأكيد...')}">
-  ${A.field(req, 'الاسم الكامل', 'name="name" maxlength="80" required autocomplete="name"')}
-  ${A.field(req, 'البريد الإلكتروني', 'type="email" name="email" maxlength="254" required autocomplete="email" dir="ltr"')}
-  ${A.specialtySelect(req)}
-  ${A.field(req, 'اسم الفريق', 'name="team" maxlength="80" required')}
+  ${A.field(req, 'الاسم الكامل', `name="name" maxlength="80" required autocomplete="name" value="${esc(was.name || '')}"`)}
+  ${A.field(req, 'البريد الإلكتروني', `type="email" name="email" maxlength="254" required autocomplete="email" dir="ltr" value="${esc(was.email || '')}"`)}
+  ${A.specialtySelect(req, was.specialty)}
+  ${A.field(req, 'اسم الفريق', `name="team" maxlength="80" required value="${esc(was.team || '')}"`)}
   <div class="idea-note"><span class="bulb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg></span><span><b>${text(req, 'فكرتك:')} ${esc(JSON.parse(lead.input).title)}</b>${text(req, 'ستجد خطتها الكاملة جاهزة للمراجعة بعد تأكيد بريدك.')}</span></div>
   ${A.passwordField(req, 'new-password', 'new', 'كلمة السر')}
   ${A.passwordField(req, 'confirm-password', 'confirm', 'تأكيد كلمة السر', { match: true })}
@@ -62,6 +73,7 @@ router.post('/register', A.sameSite, async (req, res) => {
   const lead = await leadFor(req);
   if (!lead) return needIdea(req, res);
   if (!M.mailReady()) return res.redirect('/register');
+  keepTyped('lead:' + lead.id, { name: req.body.name, email: req.body.email, specialty: req.body.specialty, team: req.body.team });
   const fail = (code) => res.redirect('/register?e=' + code);
   if (needsHuman(req) && !(await turnstile.verify(req.body['cf-turnstile-response'], req.ip))) return fail('human');
   if (!A.allow('register:' + req.ip, REGISTER_PER_IP_HOUR(), 3600e3)) return fail('slow');
@@ -152,6 +164,7 @@ router.post('/verify', A.sameSite, async (req, res) => {
   } catch (error) { console.error('Sign-up could not be completed:', error.message); }
   if (!userId) return res.redirect('/login');
   invalidateUsers();
+  typed.delete('lead:' + pending.lead_id);
   await A.startSession(res, userId);
   res.append('Set-Cookie', 'lead=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
   res.redirect('/plan?created=1');
@@ -184,17 +197,18 @@ const invitedAsSupervisor = async (userId) => Boolean(await db.prepare(`SELECT 1
   WHERE u.id=? AND tm.role='supervisor'`).get(userId));
 router.get('/first-login', needLogin, async (req, res) => {
   if (!req.user.mustChange) return res.redirect('/');
-  const supervisor = await invitedAsSupervisor(req.user.id);
+  const supervisor = await invitedAsSupervisor(req.user.id), was = typedFor('user:' + req.user.id);
   res.send(card(req, 'أكمل حسابك', 'غيّر كلمة المرور المؤقتة قبل المتابعة.', `${A.alertBox(req, FIRST_ERRORS[req.query.e])}
   <form class="auth-form" method="post" action="/first-login">${csrfField(req)}
-  ${A.field(req, 'الاسم الكامل', 'name="name" maxlength="80" required autocomplete="name"')}
-  ${supervisor ? '' : A.specialtySelect(req)}
+  ${A.field(req, 'الاسم الكامل', `name="name" maxlength="80" required autocomplete="name" value="${esc(was.name || '')}"`)}
+  ${supervisor ? '' : A.specialtySelect(req, was.specialty)}
   ${A.passwordField(req, 'new-password', 'new', 'كلمة السر الجديدة')}
   ${A.passwordField(req, 'confirm-password', 'confirm', 'تأكيد كلمة السر', { match: true })}
   <button class="btn auth-submit" type="submit">${text(req, 'حفظ والمتابعة')}</button></form>`));
 });
 router.post('/first-login', needLogin, needCsrf, async (req, res) => {
   if (!req.user.mustChange) return res.redirect('/');
+  keepTyped('user:' + req.user.id, { name: req.body.name, specialty: req.body.specialty });
   const fail = (code) => res.redirect('/first-login?e=' + code);
   const name = A.cleanLabel(req.body.name), specialty = Object.hasOwn(A.SPECIALTIES, req.body.specialty) ? req.body.specialty : '';
   if (!name || (!specialty && !(await invitedAsSupervisor(req.user.id)))) return fail('invalid');
@@ -208,6 +222,7 @@ router.post('/first-login', needLogin, needCsrf, async (req, res) => {
     .run(name, specialty, await bcrypt.hash(password, 10), new Date().toISOString(), req.user.id);
   await db.prepare('DELETE FROM sessions WHERE user_id=? AND id<>?').run(req.user.id, cookies(req).sid);
   invalidateUsers();
+  typed.delete('user:' + req.user.id);
   res.redirect('/?welcome=1');
 });
 
