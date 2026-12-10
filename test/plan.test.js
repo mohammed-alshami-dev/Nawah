@@ -196,7 +196,8 @@ test('approval creates sections and dependencies that show in the work flow, exa
   assert.match(where(await send('/plan/approve', { _csrf: csrf, project_id: projectId, keep_0: '1' }, leader.cookie)), /e=empty/);
   delete fields.keep_4;
   const [a, b] = await Promise.all([send('/plan/approve', fields, leader.cookie), send('/plan/approve', fields, leader.cookie)]);
-  assert.ok([where(a), where(b)].includes('/flow'));
+  assert.deepStrictEqual([where(a), where(b)].sort(), ['/flow', '/plan'], 'a double click shows no error');
+  assert.strictEqual(where(await get('/plan', leader.cookie)), '/flow');
   const rows = (await pool.query('SELECT * FROM sections WHERE project_id=$1 ORDER BY pos', [projectId])).rows;
   assert.strictEqual(rows.length, 4);
   assert.strictEqual(rows[0].owner_id, member.id);
@@ -207,7 +208,7 @@ test('approval creates sections and dependencies that show in the work flow, exa
   assert.ok(sara && sara.must_change_password);
   assert.strictEqual(sara.name, 'Sara Hidden', 'the invited account takes the name the leader wrote');
   assert.strictEqual(rows[2].owner_id, sara.id);
-  assert.ok(fs.readdirSync(outbox).some((f) => fs.readFileSync(path.join(outbox, f), 'utf8').includes('sara@example.com')), 'invitation sent');
+  assert.strictEqual(fs.readdirSync(outbox).filter((f) => fs.readFileSync(path.join(outbox, f), 'utf8').includes('sara@example.com')).length, 1, 'invited exactly once');
   assert.ok((await one('SELECT COUNT(*)::int n FROM section_deps d JOIN sections s ON s.id=d.section_id WHERE s.project_id=$1', [projectId])).n >= 2);
   for (const url of ['/', '/flow', '/sections/' + rows[0].id]) {
     const page = await html(url, member.cookie);

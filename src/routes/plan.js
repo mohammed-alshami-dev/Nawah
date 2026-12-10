@@ -30,6 +30,7 @@ const ERRORS = {
   team: 'أضف أعضاء الفريق وتخصصاتهم أولًا، فالخطة تُبنى عليها.',
 };
 const running = new Set(); // one generation per project at a time
+const approving = new Map(); // project -> the approval in progress
 
 // every call to a provider is counted first, so the shared free quota cannot be drained by one team
 async function takeQuota(projectId, userId) {
@@ -247,7 +248,16 @@ router.post('/plan/approve', needLogin, needCsrf, async (req, res) => {
     return { index, task, title: P.line(req.body['title_' + index], 120) || task.title, phase: P.whole(req.body['phase_' + index], 1, plan.phases.length, task.phase), slot };
   }).filter(Boolean);
   if (chosen.length < 4) return done(res, 'empty');
-  if (!(await isEmptyProject(project.id))) return done(res, 'filled');
+
+  // a double click sends the form twice: the second request waits for the first, so nobody is invited twice
+  if (approving.has(project.id)) { await approving.get(project.id).catch(() => {}); return done(res); } // /plan leads to the approved plan
+  const work = approvePlan(req, project, draft, chosen);
+  approving.set(project.id, work);
+  try { res.redirect((await work) ? '/flow' : '/plan?e=filled'); } finally { approving.delete(project.id); }
+});
+
+async function approvePlan(req, project, { input, plan, roster }, chosen) {
+  if (!(await isEmptyProject(project.id))) return false;
 
   // members who have not joined: an email turns into an invitation (and a real account to own the tasks)
   const owners = [];
@@ -264,7 +274,7 @@ router.post('/plan/approve', needLogin, needCsrf, async (req, res) => {
   }
   invalidateUsers();
 
-  const created = await db.tx(async (tx) => {
+  return db.tx(async (tx) => {
     // lock the project row, so two approvals at once cannot both insert the plan
     await tx.prepare('SELECT id FROM projects WHERE id=? FOR UPDATE').get(project.id);
     if (Number((await tx.prepare('SELECT COUNT(*) n FROM sections WHERE project_id=?').get(project.id)).n)) return false;
@@ -283,11 +293,10 @@ router.post('/plan/approve', needLogin, needCsrf, async (req, res) => {
         if (sectionIds.has(d.on)) await tx.prepare('INSERT INTO section_deps(section_id,depends_on_section_id,dependency_type) VALUES(?,?,?)').run(sectionIds.get(c.index), sectionIds.get(d.on), d.type);
       }
     }
-    await tx.prepare('UPDATE projects SET unit_names=?, brief=? WHERE id=?').run(JSON.stringify(plan.phases), JSON.stringify({ title: draft.input?.title || '', description: draft.input?.description || '', tech: draft.input?.tech || '' }), project.id);
+    await tx.prepare('UPDATE projects SET unit_names=?, brief=? WHERE id=?').run(JSON.stringify(plan.phases), JSON.stringify({ title: input?.title || '', description: input?.description || '', tech: input?.tech || '' }), project.id);
     await tx.prepare('DELETE FROM plan_drafts WHERE project_id=?').run(project.id);
     return true;
   });
-  res.redirect(created ? '/flow' : '/plan?e=filled');
-});
+}
 
 module.exports = router;

@@ -135,12 +135,19 @@ async function inviteOne(req, team, email, name = '', role = 'member') {
     return 'invited';
   }
   const password = A.tempPassword();
-  const userId = await db.tx(async (tx) => {
+  let userId;
+  try { userId = await db.tx(async (tx) => {
     const user = await tx.prepare(`INSERT INTO users(username,name,pass_hash,role,active,email,must_change_password,temp_expires_at,invited_team_id)
       VALUES(?,?,?,'member',1,?,1,?,?) RETURNING id`).get(A.newUsername(email), (A.cleanLabel(name) || email.split('@')[0]).slice(0, 80), await bcrypt.hash(password, 10), email, Date.now() + A.TEMP_PASSWORD_DAYS * 864e5, team.id);
     await tx.prepare('INSERT INTO team_members(team_id,user_id,role) VALUES(?,?,?)').run(team.id, user.id, role);
     return user.id;
-  });
+  }); } catch (error) {
+    // the same email was invited at the same moment (a double click, or another team)
+    if (error.code !== '23505') throw error;
+    const other = await db.prepare('SELECT id FROM users WHERE lower(email)=?').get(email);
+    if (!other) throw error;
+    return (await membership(team.id, other.id)) ? 'invited' : inviteOne(req, team, email, name, role);
+  }
   const mail = role === 'supervisor' ? M.supervisorInviteMail : M.inviteMail;
   if (await M.sendMail(mail(email, req.user.name, team.name, password, A.TEMP_PASSWORD_DAYS))) return 'invited';
   await db.prepare('DELETE FROM users WHERE id=?').run(userId);

@@ -185,3 +185,14 @@ test('names cannot carry links; passwords are shown with an eye button', async (
   assert.match(login, /data-password-toggle="login-password"[^>]*aria-label="أظهر كلمة المرور"[^>]*><svg/);
   assert.doesNotMatch(login, />أظهر كلمة المرور</);
 });
+
+test('the same new email invited twice at once makes one account and no error', async () => {
+  const boss = await person('boss');
+  const t = (await one("INSERT INTO teams(name) VALUES('فريق الضغطتين') RETURNING id")).id;
+  await pool.query("INSERT INTO team_members(team_id,user_id,role) VALUES($1,$2,'leader')", [t, boss.id]);
+  const answers = await Promise.all([1, 2].map(() => post(boss, `/team/${t}/invite`, { emails: 'twice@example.com', email: 'twice@example.com' })));
+  assert.deepStrictEqual(answers.map((r) => r.status), [302, 302]);
+  const twice = await one("SELECT id FROM users WHERE email='twice@example.com'");
+  assert.strictEqual(await role(t, twice), 'member');
+  assert.strictEqual(mails('twice@example.com').length, 1);
+});
