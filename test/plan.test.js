@@ -155,7 +155,8 @@ test('no plan without the team: answers lead to the team step, which needs names
   const page = await html('/plan', leader.cookie);
   assert.match(page, /name="spec_0"/); assert.match(page, /value="Name-lead"/); assert.match(page, /value="Name-mate"/);
   for (const [rows, code] of [
-    [[{ spec: 'backend' }], 'roster'], // the leader alone
+    [[{ spec: 'backend' }], 'roster'], // only the leader, although someone else is on the team
+    [[{}], 'roster'],
     [[{ spec: 'backend' }, { name: 'Sara' }], 'roster'], // a member without a speciality
     [[{ spec: 'backend' }, { name: 'Sara', spec: 'design', email: 'not-an-email' }], 'roster-email'],
     [[{ spec: 'backend' }, { name: 'A', spec: 'design', email: 'a@example.com' }, { name: 'B', spec: 'ai', email: 'A@example.com' }], 'roster-email'],
@@ -227,4 +228,37 @@ test('daily quota stops further calls to the providers', async () => {
   // a stale form from another project does nothing
   assert.strictEqual(where(await send('/plan/start', input(), cookie)), '/plan');
   assert.strictEqual(calls.length, before);
+});
+
+test('a student working alone is asked once, then gets a plan sized for one person with every task theirs', async () => {
+  const t = (await one("INSERT INTO teams(name) VALUES('Solo') RETURNING id")).id;
+  const solo = await person('solo', '', t, 'leader');
+  const project = (await one("INSERT INTO projects(team_id,name) VALUES($1,'Solo project') RETURNING id", [t])).id;
+  await pool.query('INSERT INTO plan_drafts(project_id,input,questions,updated_at) VALUES($1,$2,$3,$4)', [project, JSON.stringify({ title: 'Solo', description: 'x'.repeat(40), weeks: 10, answers: [] }), '[]', Date.now()]);
+  const token = (await one('SELECT csrf FROM sessions WHERE id=$1', [solo.cookie.slice(4)])).csrf;
+  const submit = (extra) => send('/plan/team', { _csrf: token, project_id: project, ...extra }, solo.cookie);
+  const before = calls.length;
+
+  assert.match(where(await submit({})), /e=roster$/, 'a speciality is still needed');
+  const ask = where(await submit({ spec_0: 'backend' }));
+  assert.strictEqual(ask, '/plan?team=alone&spec=backend');
+  assert.match(await html(ask, solo.cookie), /name="solo" value="1"/);
+  assert.match(await html('/plan?team=edit&spec=backend', solo.cookie), /value="backend" selected/, 'going back keeps the speciality');
+  assert.ok(!(await html('/plan?team=alone&spec=%22%3E%3Cb%3E', solo.cookie)).includes('"><b>'));
+  assert.strictEqual(calls.length, before, 'no AI call before the answer');
+
+  reply = { gemini: 500, groq: 'not json' };
+  assert.match(where(await submit({ spec_0: 'backend', solo: '1' })), /e=busy/);
+  assert.match(await html('/plan', solo.cookie), /value="backend" selected/, 'the team step is kept when the AI fails');
+  reply = { gemini: goodPlan() };
+  assert.strictEqual(where(await submit({ spec_0: 'backend', solo: '1' })), '/plan');
+  assert.match(calls.at(-1).body, /One student does this project alone/);
+  const plan = JSON.parse((await one('SELECT plan FROM plan_drafts WHERE project_id=$1', [project])).plan);
+  assert.ok(plan.tasks.length && plan.tasks.every((x) => x.owner === 0));
+
+  const fields = { _csrf: token, project_id: project };
+  plan.tasks.forEach((x, i) => Object.assign(fields, { ['title_' + i]: x.title, ['phase_' + i]: String(x.phase), ['owner_' + i]: String(x.owner), ['keep_' + i]: '1' }));
+  assert.strictEqual(where(await send('/plan/approve', fields, solo.cookie)), '/flow');
+  const rows = (await pool.query('SELECT owner_id FROM sections WHERE project_id=$1', [project])).rows;
+  assert.ok(rows.length >= 4 && rows.every((r) => r.owner_id === solo.id));
 });

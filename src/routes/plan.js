@@ -25,7 +25,7 @@ const ERRORS = {
   running: 'يوجد طلب قيد المعالجة. انتظر قليلًا ثم حدّث الصفحة.',
   empty: 'اختر 4 مهام على الأقل قبل الاعتماد.',
   filled: 'المشروع يحتوي أقسامًا بالفعل.',
-  roster: 'أضف عضوًا واحدًا على الأقل غيرك، واكتب لكل عضو اسمه وتخصصه.',
+  roster: 'اختر تخصصك، واكتب لكل عضو تضيفه اسمه وتخصصه.',
   'roster-email': 'تحقق من البريد الإلكتروني، ولا تكرر البريد نفسه لعضوين.',
   team: 'أضف أعضاء الفريق وتخصصاتهم أولًا، فالخطة تُبنى عليها.',
 };
@@ -102,9 +102,16 @@ function rosterForm(req, project, rows) {
     <label>${text(req, 'التخصص')}${select(i, r.specialty)}</label>
     ${r.userId ? `<p class="mut roster-note">${text(req, i === 0 ? 'قائد الفريق' : 'منضم إلى الفريق')}</p>` : `<label>${text(req, 'البريد (اختياري)')}<input type="email" name="email_${i}" maxlength="254" dir="ltr" value="${esc(r.email || '')}"></label>`}
   </div>`).join('')}</div>
-  <p class="hint">${text(req, 'أسماء الأعضاء وبريدهم لا تُرسل إلى الذكاء الاصطناعي، بل التخصصات فقط.')}</p>
+  <p class="hint">${text(req, 'تعمل وحدك؟ اختر تخصصك واترك بقية الصفوف فارغة.')} ${text(req, 'أسماء الأعضاء وبريدهم لا تُرسل إلى الذكاء الاصطناعي، بل التخصصات فقط.')}</p>
   <button class="btn auth-submit" type="submit">${text(req, 'أنشئ الخطة لهذا الفريق')}</button></form>${discardForm(req, project)}`;
 }
+// the leader added nobody: ask once, in case teammates were forgotten. Nothing is checked; "alone" is a normal answer
+const aloneForm = (req, project, specialty) => `${steps(req, 1)}<form method="post" action="/plan/team" ${busyAttr(req)}>${hidden(req, project)}
+  <input type="hidden" name="spec_0" value="${specialty}"><input type="hidden" name="solo" value="1">
+  <h2>${text(req, 'هل تعمل على المشروع وحدك؟')}</h2>
+  <p class="mut">${text(req, 'لم تضف أحدًا غيرك. إن تابعت وحدك فستكون كل المهام باسمك، وتُبنى الخطة على ما يستطيع شخص واحد إنجازه. ويمكنك دعوة زملاء لاحقًا من صفحة «فريقي».')}</p>
+  <button class="btn auth-submit" type="submit">${text(req, 'نعم، أعمل وحدي')}</button>
+  <p><a class="btn ghost" href="/plan?team=edit&amp;spec=${specialty}">${text(req, 'سأضيف زملائي')}</a></p></form>`;
 const FEASIBILITY_TEXT = { feasible: 'قابلة للتنفيذ', needs_scope: 'تحتاج إلى تضييق النطاق', hard: 'صعبة بالمدة والفريق الحاليين' };
 function reviewForm(req, project, draft) {
   const { plan, roster } = draft;
@@ -129,9 +136,15 @@ function reviewForm(req, project, draft) {
 router.get('/plan', needLogin, async (req, res) => {
   const project = await planningProject(req, res); if (!project) return;
   const draft = await loadDraft(project.id);
+  const spec = Object.hasOwn(A.SPECIALTIES, req.query.spec) ? req.query.spec : ''; // chosen just before the "alone?" question
   let inner;
   if (!aiReady()) inner = `<p class="form-alert">${text(req, 'المساعد الذكي غير مُعدّ بعد.')}</p>`;
-  else if (draft && (draft.plan || draft.questions) && (!draft.roster || req.query.team === 'edit')) inner = rosterForm(req, project, await rosterRows(req, project, draft));
+  else if (draft && (draft.plan || draft.questions) && req.query.team === 'alone' && spec) inner = aloneForm(req, project, spec);
+  else if (draft && (draft.plan || draft.questions) && (!draft.roster || !draft.plan || req.query.team === 'edit')) { // also when the AI failed after the team was saved
+    const rows = await rosterRows(req, project, draft);
+    if (spec && rows.length) rows[0] = { ...rows[0], specialty: spec };
+    inner = rosterForm(req, project, rows);
+  }
   else if (draft?.plan) inner = reviewForm(req, project, draft);
   else if (draft?.questions) inner = questionsForm(req, project, draft);
   else inner = interviewForm(req, project, draft?.input);
@@ -201,12 +214,15 @@ router.post('/plan/team', needLogin, needCsrf, async (req, res) => {
     }
     roster.push({ userId: member ? member.id : null, name, specialty, email });
   }
-  if (roster.length < 2 || roster[0].userId !== req.user.id) return done(res, 'roster');
+  if (roster[0]?.userId !== req.user.id) return done(res, 'roster');
+  const solo = roster.length === 1;
+  if (solo && joined.size > 1) return done(res, 'roster'); // someone joined meanwhile: the form now shows them
+  if (solo && req.body.solo !== '1') return res.redirect('/plan?team=alone&spec=' + roster[0].specialty);
   draft.roster = roster;
   await saveDraft(project.id, draft);
   // the assessment plan (if any) was made for guessed specialities: build it again for the real team
   done(res, await guarded(req, project, async () => {
-    const plan = await P.makePlan(draft.input, asMembers(roster), req.lang);
+    const plan = await P.makePlan(draft.input, asMembers(roster), req.lang, { solo });
     if (plan) await saveDraft(project.id, { ...draft, plan });
     return plan;
   }));

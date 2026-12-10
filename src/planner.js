@@ -69,16 +69,19 @@ function acceptPlan(raw, members) {
   };
 }
 
-async function makePlan(input, members, lang) {
+const SOLO_RULES = `One student does this project alone: give every task to M1, including tasks outside their speciality, and do not speak of a team or of sharing work.
+Nothing runs in parallel, so the days of all tasks together must fit the weeks available; keep the scope to what one person can finish.`;
+// solo: the leader said they work alone (one member alone is not enough to know: the landing page also plans before the team is known)
+async function makePlan(input, members, lang, { solo = false } = {}) {
   return generate(`${baseRules(lang)}
 Be honest about feasibility: say so when the scope does not fit the weeks and team available, and suggest what to cut.
 Use at most ${MAX_PHASES} phases (cover analysis, design, implementation, then testing and documentation) and ${MIN_TASKS} to ${MAX_TASKS} concrete tasks.
-Give each task to the member whose speciality fits, and balance the work. Add a dependency only when it is real:
+${solo ? SOLO_RULES : 'Give each task to the member whose speciality fits, and balance the work.'} Add a dependency only when it is real:
 "mandatory" means the task cannot start before the other is finished, "helpful" means a draft can start earlier. No cycles.
 Shape:
 {"feasibility":"feasible|needs_scope|hard","summary":"...","estimated_weeks":12,"requirements":["..."],"risks":["..."],
 "phases":["..."],"tasks":[{"id":"t1","title":"...","description":"...","phase":1,"member":"M1","days":5,"depends_on":[{"id":"t0","type":"mandatory"}]}]}`,
-  describe(input, members), (raw) => acceptPlan(raw, members), () => sample(members, lang));
+  describe(input, members), (raw) => { const plan = acceptPlan(raw, members); if (plan && solo) for (const t of plan.tasks) t.owner = members[0].id; return plan; }, () => sample(members, lang));
 }
 
 function sample(members, lang) {
