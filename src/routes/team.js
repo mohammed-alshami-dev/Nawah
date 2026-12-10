@@ -40,7 +40,7 @@ router.get('/team', needLogin, async (req, res) => {
   flashes.delete(req.user.id);
   const rows = list.map((u) => {
     const pending = Boolean(u.must_change_password);
-    const own = manage && pending && u.invited_team_id === teamId;
+    const own = manage && pending;
     return `<li class="member">${avatar(u.id, userName(req, u))}<div class="member-main"><strong>${pending ? esc(userName(req, u)) : `<a class="profile-link" href="/users/${u.id}">${esc(userName(req, u))}</a>`}</strong>
       <span class="mut">${[u.team_role === 'leader' ? text(req, 'قائد الفريق') : u.team_role === 'supervisor' ? text(req, 'مشرف المشروع') : '', u.team_role !== 'supervisor' && u.specialty ? text(req, A.SPECIALTIES[u.specialty] || '') : '', manage && u.email ? `<bdi dir="ltr">${esc(u.email)}</bdi>` : ''].filter(Boolean).join(' · ')}</span></div>
       <span class="pill ${pending ? 'todo' : 'done'}">${text(req, pending ? 'بانتظار الانضمام' : 'منضم')}</span>
@@ -71,18 +71,40 @@ router.get('/team', needLogin, async (req, res) => {
     ${projectTabs(req, project)}<div class="split"><div><section class="card"><h1>${esc(project.team_name)}</h1><p class="mut">${esc(project.name)} · ${students(list).length} ${text(req, 'أعضاء')}</p><ul class="member-list">${rows}</ul></section>${plannedCard}</div>${invite ? `<div>${invite}</div>` : ''}</div>`));
 });
 
+// A fresh temporary password for an account that was invited but never joined. The email goes out first:
+// if it fails, the previous temporary password keeps working. Signs the account out everywhere.
+async function reissueInvite(user, inviter, teamName, role) {
+  const password = A.tempPassword();
+  if (!(await M.sendMail((role === 'supervisor' ? M.supervisorInviteMail : M.inviteMail)(user.email, inviter, teamName, password, A.TEMP_PASSWORD_DAYS)))) return false;
+  await db.prepare('UPDATE users SET pass_hash=?,temp_expires_at=? WHERE id=?').run(await bcrypt.hash(password, 10), Date.now() + A.TEMP_PASSWORD_DAYS * 864e5, user.id);
+  await db.prepare('DELETE FROM sessions WHERE user_id=?').run(user.id);
+  return true;
+}
+
 // creates the account with a temporary password; it is removed again if the email cannot be sent
 async function inviteOne(req, team, email, name = '', role = 'member') {
-  const existing = await db.prepare('SELECT id,active FROM users WHERE lower(email)=?').get(email);
-  if (existing && (await membership(team.id, existing.id))) return 'member';
+  const existing = await db.prepare('SELECT id,email,active,must_change_password FROM users WHERE lower(email)=?').get(email);
+  // invited before but never joined (the email was missed, or the password expired): inviting again re-sends it
+  const pending = Boolean(existing?.must_change_password);
+  const joined = existing ? await membership(team.id, existing.id) : null;
+  if (joined && !pending) return 'member';
   if (existing && !existing.active) return 'blocked';
-  const current = await members(team.id);
-  if (role === 'supervisor' && current.length - students(current).length >= MAX_SUPERVISORS) return 'supfull';
-  if (role !== 'supervisor' && !isAdmin(req.user) && students(current).length >= A.maxTeamSize()) return 'full';
+  if (!joined) {
+    const current = await members(team.id);
+    if (role === 'supervisor' && current.length - students(current).length >= MAX_SUPERVISORS) return 'supfull';
+    if (role !== 'supervisor' && !isAdmin(req.user) && students(current).length >= A.maxTeamSize()) return 'full';
+  }
+  if (joined && !A.allow('reinvite:' + existing.id, 3, 3600e3)) return 'limit';
   const since = Date.now() - 24 * 3600e3;
   if (Number((await db.prepare('SELECT COUNT(*) n FROM invite_log WHERE team_id=? AND sent_at>?').get(team.id, since)).n) >= INVITE_MAILS_PER_TEAM_PER_DAY) return 'limit';
   await db.prepare('INSERT INTO invite_log(team_id,sent_at) VALUES(?,?)').run(team.id, Date.now());
 
+  if (pending) { // the person never received a usable password: send a new one, keeping the role they were invited with
+    if (!joined) await db.prepare('INSERT INTO team_members(team_id,user_id,role) VALUES(?,?,?) ON CONFLICT DO NOTHING').run(team.id, existing.id, role);
+    if (await reissueInvite(existing, req.user.name, team.name, joined ? joined.role : role)) return 'invited';
+    if (!joined) await db.prepare('DELETE FROM team_members WHERE team_id=? AND user_id=?').run(team.id, existing.id);
+    return 'mail';
+  }
   if (existing) { // already has an account: no password is created or changed
     await db.prepare('INSERT INTO team_members(team_id,user_id,role) VALUES(?,?,?) ON CONFLICT DO NOTHING').run(team.id, existing.id, role);
     await M.sendMail(role === 'supervisor' ? M.supervisorAddedMail(email, req.user.name, team.name) : M.addedMail(email, req.user.name, team.name));
@@ -141,10 +163,21 @@ router.post('/team/:teamId/invite', needLogin, needCsrf, async (req, res) => {
   res.redirect('/team');
 });
 
-// only accounts this team's invitation created, and only while the person has not joined yet
+// only people this team invited, and only while they have not joined yet (several teams may have invited the same person)
 async function pendingInvite(team, userId) {
   return db.prepare(`SELECT u.id,u.email,tm.role FROM users u JOIN team_members tm ON tm.user_id=u.id AND tm.team_id=?
-    WHERE u.id=? AND u.must_change_password=1 AND u.invited_team_id=?`).get(team.id, userId, team.id);
+    WHERE u.id=? AND u.must_change_password=1`).get(team.id, userId);
+}
+
+// someone who was invited but never joined tries to sign up: instead of "you already have an account",
+// they get a fresh temporary password for the team that invited them. Returns null for any other account.
+async function reinviteOnSignup(email) {
+  const user = await db.prepare(`SELECT u.id,u.email,t.name AS team,tm.role,
+      (SELECT l.name FROM team_members lm JOIN users l ON l.id=lm.user_id WHERE lm.team_id=t.id AND lm.role='leader' ORDER BY l.id LIMIT 1) AS leader
+    FROM users u JOIN team_members tm ON tm.user_id=u.id JOIN teams t ON t.id=tm.team_id
+    WHERE lower(u.email)=? AND u.must_change_password=1 AND u.active=1 ORDER BY (tm.team_id=u.invited_team_id) DESC, tm.team_id LIMIT 1`).get(email);
+  if (!user) return null;
+  return reissueInvite(user, user.leader || 'نواة', user.team, user.role);
 }
 
 router.post('/team/:teamId/invites/:userId/resend', needLogin, needCsrf, async (req, res) => {
@@ -152,15 +185,7 @@ router.post('/team/:teamId/invites/:userId/resend', needLogin, needCsrf, async (
   const invite = await pendingInvite(team, Number(req.params.userId));
   if (!invite || !M.mailReady()) return res.redirect('/team');
   let code = 'limit';
-  if (A.allow('reinvite:' + invite.id, 3, 3600e3)) {
-    const password = A.tempPassword();
-    // send first: if the email fails, the previous temporary password keeps working
-    if (await M.sendMail((invite.role === 'supervisor' ? M.supervisorInviteMail : M.inviteMail)(invite.email, req.user.name, team.name, password, A.TEMP_PASSWORD_DAYS))) {
-      await db.prepare('UPDATE users SET pass_hash=?,temp_expires_at=? WHERE id=?').run(await bcrypt.hash(password, 10), Date.now() + A.TEMP_PASSWORD_DAYS * 864e5, invite.id);
-      await db.prepare('DELETE FROM sessions WHERE user_id=?').run(invite.id);
-      code = 'invited';
-    } else code = 'mail';
-  }
+  if (A.allow('reinvite:' + invite.id, 3, 3600e3)) code = (await reissueInvite(invite, req.user.name, team.name, invite.role)) ? 'invited' : 'mail';
   flashes.set(req.user.id, [{ email: invite.email, code }]);
   res.redirect('/team');
 });
@@ -201,5 +226,6 @@ router.post('/team/:teamId/supervisors/:userId/remove', needLogin, needCsrf, asy
   res.redirect('/team');
 });
 
+router.reinviteOnSignup = reinviteOnSignup; // sign-up re-sends a missed invitation
 router.inviteOne = inviteOne; // the planning assistant invites the members it plans for
 module.exports = router;

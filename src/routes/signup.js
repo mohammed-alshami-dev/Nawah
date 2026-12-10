@@ -15,10 +15,17 @@ const turnstile = require('../turnstile');
 const REGISTER_PER_IP_HOUR = () => Number(process.env.REGISTER_PER_IP_HOUR) || 300;
 const REGISTER_CHALLENGE_AFTER = () => Number(process.env.REGISTER_CHALLENGE_AFTER) || 15;
 const needsHuman = (req) => turnstile.enabled() && A.hits('register:' + req.ip) >= REGISTER_CHALLENGE_AFTER();
+const { reinviteOnSignup } = require('./team');
 
 const router = express.Router();
 const CODE_TTL = 15 * 60e3, RESEND_WAIT = 60e3, MAX_CODE_TRIES = 5, MAILS_PER_ADDRESS_PER_HOUR = 5;
 const brand = '<div class="login-brand"><img class="on-light" src="/static/nawah-logo.png" alt="نواة — Nawah" width="74" height="110"><img class="on-dark" src="/static/nawah-logo-dark.png" alt="نواة — Nawah" width="74" height="110"></div>';
+// a registered address gets "you already have an account", except someone invited who never joined:
+// they never had a password of their own, so they get the invitation again with a fresh temporary password
+async function takenMail(email) {
+  const resent = await reinviteOnSignup(email);
+  return resent === null ? M.sendMail(M.existsMail(email)) : resent;
+}
 const card = (req, title, intro, inner) => page(req, title, `<div class="card narrow">${brand}<h1>${text(req, title)}</h1><p class="mut">${text(req, intro)}</p>${inner}</div>`);
 
 // ---------- 1. sign-up form ----------
@@ -78,7 +85,7 @@ router.post('/register', A.sameSite, async (req, res) => {
   const token = crypto.randomBytes(24).toString('hex'), code = A.newCode();
   await db.prepare(`INSERT INTO pending_signups(token_hash,email,name,specialty,team_name,project_name,pass_hash,code_hash,expires_at,last_sent_at,created_at,sends,attempts,taken,lead_id)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,1,0,?,?)`).run(A.sha256(token), email, name, specialty, team, project, await bcrypt.hash(password, 10), A.sha256(token + code), now + CODE_TTL, now, now, taken ? 1 : 0, lead.id);
-  const sent = await M.sendMail(taken ? M.existsMail(email) : M.codeMail(email, name, code));
+  const sent = taken ? await takenMail(email) : await M.sendMail(M.codeMail(email, name, code));
   if (!sent) {
     await db.prepare('DELETE FROM pending_signups WHERE token_hash=?').run(A.sha256(token));
     return fail('mail');
@@ -163,7 +170,7 @@ router.post('/verify/resend', A.sameSite, async (req, res) => {
   const code = A.newCode();
   await db.prepare('UPDATE pending_signups SET code_hash=?,expires_at=?,last_sent_at=?,sends=sends+1,attempts=0 WHERE token_hash=?')
     .run(A.sha256(token + code), now + CODE_TTL, now, pending.token_hash);
-  if (!(await M.sendMail(pending.taken ? M.existsMail(pending.email) : M.codeMail(pending.email, pending.name, code)))) return fail('mail');
+  if (!(pending.taken ? await takenMail(pending.email) : await M.sendMail(M.codeMail(pending.email, pending.name, code)))) return fail('mail');
   res.redirect(`/verify?t=${token}&sent=1`);
 });
 

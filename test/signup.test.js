@@ -181,6 +181,44 @@ test('expired temporary password, resend and cancel', async () => {
   assert.strictEqual(where(await login('noor@example.com', second)), '/login?e=invalid');
 });
 
+test('inviting someone who never joined sends a fresh password, from the same team or another one', async () => {
+  const pwOf = (mail) => mail.text.match(/كلمة المرور المؤقتة: (\S+)/)[1];
+  await send(`/team/${teamId}/invite`, { _csrf: leaderCsrf, emails: 'lina@example.com' }, leader);
+  const first = pwOf(lastMail('lina@example.com'));
+  // the leader invites again (the first email was missed): not "already on the team", a new password instead
+  await send(`/team/${teamId}/invite`, { _csrf: leaderCsrf, emails: 'lina@example.com' }, leader);
+  assert.match(await (await get('/team', leader)).text(), /أُرسلت الدعوة/);
+  const second = pwOf(lastMail('lina@example.com'));
+  assert.notStrictEqual(second, first);
+  assert.strictEqual(where(await login('lina@example.com', first)), '/login?e=invalid');
+
+  // another team invites her too: she gets a usable password, and that team can resend or cancel its invitation
+  const sami = sid(await login('sami@example.com', 'my-own-password'));
+  const other = (await pool.query("INSERT INTO teams(name) VALUES('فريق آخر') RETURNING id")).rows[0].id;
+  await pool.query("INSERT INTO team_members(team_id,user_id,role) SELECT $1,id,'leader' FROM users WHERE email='sami@example.com'", [other]);
+  await pool.query("INSERT INTO projects(team_id,name) VALUES($1,'مشروع آخر')", [other]);
+  const samiCsrf = await csrfOf(sami, '/team');
+  await send(`/team/${other}/invite`, { _csrf: samiCsrf, emails: 'lina@example.com' }, sami);
+  const mail = lastMail('lina@example.com');
+  assert.match(mail.text, /فريق آخر/);
+  const third = pwOf(mail);
+  const lina = (await pool.query("SELECT id FROM users WHERE email='lina@example.com'")).rows[0].id;
+  assert.strictEqual(await count('SELECT COUNT(*)::int n FROM team_members WHERE user_id=$1', [lina]), 2);
+  await send(`/team/${other}/invites/${lina}/cancel`, { _csrf: samiCsrf }, sami);
+  assert.strictEqual(await count('SELECT COUNT(*)::int n FROM team_members WHERE user_id=$1', [lina]), 1, 'the first team keeps her');
+
+  // she tries to sign up herself: same screen as always, but the email is her invitation with a new password
+  const r = await send('/register', form({ name: 'لينا', email: 'lina@example.com' }), await pass());
+  assert.match(where(r), /^\/verify\?t=/);
+  const again = lastMail('lina@example.com');
+  assert.match(again.text, /كلمة المرور المؤقتة/);
+  assert.notStrictEqual(pwOf(again), third);
+  assert.strictEqual(where(await login('lina@example.com', pwOf(again))), '/first-login');
+  // a joined member who signs up again still only gets "you already have an account"
+  await send('/register', form({ email: 'sami@example.com' }), await pass());
+  assert.doesNotMatch(lastMail('sami@example.com').text, /كلمة المرور المؤقتة/);
+});
+
 test('team size is capped, and saving members from the admin panel keeps the leader', async () => {
   const many = Array.from({ length: 6 }, (_, i) => `m${i}@example.com`).join('\n');
   await send(`/team/${teamId}/invite`, { _csrf: leaderCsrf, emails: many }, leader);
